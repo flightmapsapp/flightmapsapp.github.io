@@ -950,3 +950,12 @@ var _phA=apply;apply=function(){_phA();firTidy();const b=$('#dpb');if(b&&isPh()&
 try{matchMedia('(max-width:600px)').addEventListener('change',mode)}catch(e){}
 if(isPh())toPhone();else lb.style.display='none';apply();update();
 })();
+
+// ================= Zoom safety: no page zoom (only the map zooms), and no stuck fingers in the pinch tracker =================
+(function(){
+ ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));   // iOS page pinch-zoom
+ document.documentElement.style.touchAction='manipulation';   // no double-tap page zoom (iOS 13+)
+ if(window.visualViewport&&visualViewport.scale>1.01)try{document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover')}catch(e){}
+ svg.addEventListener('pointerdown',e=>{if(e.isPrimary&&ptrs.size){ptrs.clear()}},true);   // a lost touch-up must not leave a phantom finger that blocks pinch-out
+ svg.addEventListener('lostpointercapture',e=>{ptrs.delete(e.pointerId)});
+})();

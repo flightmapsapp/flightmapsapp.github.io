@@ -130,3 +130,6 @@ Last section of `live_wx.js` (`isPh()` at the top of the file). Only on narrow s
 
 ## EA fields in the lists
 The Nearest tab and the DIV tab list every field, EA included, in distance order (`nrAll()` = adequate `NR` + `NEA`), with the DIV time (`divMin`) and the METAR (live, else briefing). EA rows get a red edge, a red EA tag and "EA · dire emergency only (not adequate)". The position boxes and "Nearest adequate" stay adequate-only (D/A1/A2/CA), with the red "EA closer" line.
+
+## Zoom safety
+The page itself can no longer be zoomed (viewport maximum-scale=1 from `build_app.py`, iOS `gesturestart` blocked, `touch-action: manipulation`), so a pinch on the boxes can't leave the whole page magnified. The map's pinch tracker drops stale touches when a new gesture starts, so a lost touch-up can't block pinch-out.

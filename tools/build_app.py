@@ -43,7 +43,7 @@ def page(src,date=''):
     h=h.replace('Time slider and GPS need an app that runs JavaScript, e.g. Documents by Readdle.','Open from the Flight Maps app for the time slider and GPS.')
     head='<script src="crypto.js"></script><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Flight Maps"><link rel="apple-touch-icon" href="icon-180.png">'
     h=h.replace('<meta charset="utf-8">','<meta charset="utf-8">'+head,1)
-    h=h.replace('viewport" content="width=device-width,initial-scale=1"','viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"',1)
+    h=h.replace('viewport" content="width=device-width,initial-scale=1"','viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"',1)
     back='<a href="index.html" style="display:inline-block;margin:max(6px,env(safe-area-inset-top)) 0 2px;font:600 16px -apple-system,system-ui,sans-serif;color:#0a6cd6;text-decoration:none">‹ Flights</a>'
     tob='<a id="tobrief" style="display:none;margin:max(6px,env(safe-area-inset-top)) 0 2px 18px;font:600 16px -apple-system,system-ui,sans-serif;color:#0a6cd6;text-decoration:none">Briefing \u203a</a>'
     h=re.sub(r'<h1>',back+tob+'<h1>',h,count=1)
