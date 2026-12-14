@@ -1,5 +1,5 @@
 // OM-A Trainer service worker: network first (new cards and fixes arrive when online), cache fallback (offline).
-const C='omatrainer-v5';
+const C='omatrainer-v6';
 const CORE=['./','index.html','crypto.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','data.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('omatrainer')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});

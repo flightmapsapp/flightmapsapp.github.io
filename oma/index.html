@@ -48,6 +48,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 #book button{flex:1;border:0;background:none;border-radius:999px;padding:9px 0;font-size:15px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
 #book button[aria-current=true]{color:var(--ink);background:linear-gradient(135deg,rgba(88,200,255,.3),rgba(255,92,170,.28))}
 :root[data-theme=light] #book button[aria-current=true]{background:linear-gradient(135deg,#d7ecff,#ffe0ef)}
+nav#tabs button{white-space:normal;line-height:1.15;padding:8px 2px;font-size:13.5px}
 nav#tabs{display:flex;gap:4px;padding:4px;margin:12px 0 4px;border:1px solid var(--edge);border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:sticky;top:max(6px,env(safe-area-inset-top));z-index:5}
 nav button{flex:1;border:0;background:none;padding:10px 4px;border-radius:10px;font-weight:600;font-size:14px;color:var(--mut);min-height:44px;white-space:nowrap}
 nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
@@ -67,6 +68,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
  <hr class="route">
  <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button></nav>
  <nav id="tabs">
+  <button data-v="guide">Guide</button>
   <button data-v="study" aria-current="true">Cards</button>
   <button data-v="quiz">Quiz</button>
   <button data-v="where">Where is it?</button>
@@ -76,6 +78,10 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 </div>
 <style>
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
+.guide p{margin:8px 0}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide li.sub2{margin-left:18px}
+.guide .tw{overflow-x:auto;margin:10px 0}.guide table{border-collapse:collapse;width:100%;font-size:14px}.guide th,.guide td{border:1px solid var(--edge);padding:6px 8px;text-align:left;vertical-align:top}.guide th{background:var(--glass2)}
+:root[data-theme=light] .guide h4.g{color:#c2186b}
 .card{position:relative;border:1px solid var(--edge);border-radius:22px;padding:clamp(20px,5vw,34px);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);min-height:300px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
 .card::before{content:"";position:absolute;left:-10%;right:-10%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--vio),var(--pink),transparent);opacity:.9}
 .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);flex-wrap:wrap}
@@ -281,6 +287,36 @@ function vProg(){
  <div id="rst"><button class="danger" data-a="reset">Reset all progress</button></div>`;
 }
 
+
+/* ---------- study guide ---------- */
+function mdInline(t){return esc(t).replace(/\\([\[\]*_])/g,'$1').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>')}
+function mdRender(md){
+ const L=md.split('\n'),o=[];let i=0;
+ while(i<L.length){const l=L[i];
+  if(/^#{1,4} /.test(l)){const n=l.match(/^#+/)[0].length;o.push(`<h${n+1} class="g">${mdInline(l.slice(n+1))}</h${n+1}>`);i++;continue}
+  if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(L[i++]);const cells=r=>r.replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim());
+   const h=cells(rows[0]),body=rows.slice(2).map(cells);o.push(`<div class="tw"><table><thead><tr>${h.map(c=>`<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);continue}
+  if(/^\s*([-*]|\d+\.) /.test(l)){const ol=/^\s*\d+\./.test(l),it=[];while(i<L.length&&/^\s*([-*]|\d+\.) /.test(L[i])){const sub=/^\s{2,}/.test(L[i]);it.push((sub?'<li class="sub2">':'<li>')+mdInline(L[i].replace(/^\s*([-*]|\d+\.) /,''))+'</li>');i++}
+   o.push(ol?`<ol>${it.join('')}</ol>`:`<ul>${it.join('')}</ul>`);continue}
+  if(!l.trim()){i++;continue}
+  const para=[];while(i<L.length&&L[i].trim()&&!/^(#|\||\s*([-*]|\d+\.) )/.test(L[i]))para.push(L[i++]);o.push(`<p>${mdInline(para.join(' '))}</p>`);
+ }
+ return o.join('');
+}
+function guideParts(){
+ const parts=D.guide.split(/\n(?=## )/),out=[];
+ parts.forEach(p=>{const m=p.match(/^## Chapters? (\d+)(?:–(\d+))?/);let ks=[];
+  if(m){const a=+m[1],b=m[2]?+m[2]:a;for(let n=a;n<=b;n++)ks.push(...(n===8?['8A','8B','8C']:[String(n)]))}
+  const md=p.replace(/^# .*\n/,'').trim();if(md)out.push({ks,md})});
+ return out;
+}
+function vGuide(){
+ const all=filter.size===OMA.length,sel=guideParts().filter(p=>p.ks.length?p.ks.some(k=>filter.has(k)):all);
+ return`<div class="row" style="margin:0 0 12px"><button class="btn" data-a="gpdf">Open the full guide as a PDF</button></div>
+ <div class="card guide">${sel.length?sel.map(p=>mdRender(p.md)).join('<hr class="route">'):'<p class="empty">Pick a chapter above.</p>'}</div>`;
+}
+function openPdf(){const b=Uint8Array.from(atob(D.guidepdf),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download='OM-A study guide.pdf';a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+
 /* ---------- render & events ---------- */
 function hero(){
  const p=items.filter(i=>i.t==='card'&&inB(i)),m=p.filter(i=>(stats[i.id]?.b||0)>=4).length,t=today();
@@ -290,19 +326,20 @@ function hero(){
  $('#hm').textContent=p.filter(i=>stats[i.id]?.n).length;$('#hd').textContent=due;$('#hs').textContent=st;
 }
 function render(){
- if(!D)return;if(book==='fcom'&&view==='where')view='study';
+ if(!D)return;if(book==='fcom'&&(view==='where'||view==='guide'))view='study';
  document.querySelectorAll('#book button').forEach(b=>b.setAttribute('aria-current',b.dataset.b===book));
- $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';
+ $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';$('#tabs button[data-v=guide]').style.display=book==='fcom'||!D.guide?'none':'';
  const rv=(D.rev||'').split(' · '),nc=items.filter(i=>i.t==='card'&&inB(i)).length;
  $('#rev').textContent=book==='fcom'?(rv[1]||'A380 FCOM')+' · '+nc+' cards':(rv[0]||'OM-A')+' · '+nc+' cards · '+Object.keys(TT).length+' sections';
  chips();hero();
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
- $('#view').innerHTML=view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vWhere():vProg();
+ $('#view').innerHTML=view==='guide'?vGuide():view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vWhere():vProg();
 }
 $('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.b===book)return;book=b.dataset.b;filter=filt[book];study=quiz=where=null;persist();render();scrollTo(0,0)});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='study')study=null;render();scrollTo(0,0)});
 $('#view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(a==='gpdf'){openPdf();return}
  if(view==='study'){const s=study;
   if(a==='show'){s.show=true}
   else if(a==='got'||a==='miss'){const ok=a==='got';grade(s.q[s.i],ok);s.done++;if(ok)s.ok++;else s.q.push(s.q[s.i]);s.i++;s.show=false;if(s.i>=s.q.length)logSession('study',s.ok,s.done)}
