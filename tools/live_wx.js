@@ -1,3 +1,4 @@
+function isPh(){try{return matchMedia('(max-width:600px)').matches}catch(e){return false}}   // iPhone-width layout
 // Diversion time rule (pilot, 14 Dec 2026): cruise ground speed until 130 NM out, then 27 min to touchdown (descent + approach); inside 130 NM pro rata.
 const DIVR={nm:130,min:27};function divMin(d,gs){return d<=DIVR.nm?d/DIVR.nm*DIVR.min:(d-DIVR.nm)/Math.max(100,gs)*60+DIVR.min}
 // ---- Live weather (Flight Maps app): wx/latest.json is rebuilt every 15 min by the site's GitHub workflow ----
@@ -869,16 +870,76 @@ function sunBar(){let b=$('#sunbar');const ctl=document.querySelector('.ctl');if
  if(!b){ctl.insertAdjacentHTML('afterend','<div id="sunbar" title="Daylight at the aircraft along the flight" style="position:relative;height:9px;border-radius:5px;margin:4px 0 2px;overflow:hidden"></div><div id="sunleg" class="k" style="font-size:11px;margin-bottom:4px"></div>');b=$('#sunbar')}
  const n=160,st=[];let last=null;for(let i=0;i<=n;i++){const t=EMAX*i/n,ph=phase(t);if(ph!==last){if(last)st.push(`${PC[last]} ${(i/n*100).toFixed(1)}%`);st.push(`${PC[ph]} ${(i/n*100).toFixed(1)}%`);last=ph}}st.push(`${PC[last]} 100%`);
  b.style.background=`linear-gradient(90deg,${st.join(',')})`;
- const s=SUN.ev.filter(e=>e.k==='sun');$('#sunleg').innerHTML=(s.length?s.map(e=>`${e.up?'☀↑ Sunrise':'☀↓ Sunset'} EET ${fmt(e.t)} (${zT(e.t)})`).join(' · '):`No sunrise or sunset on this flight (${phase(0)==='day'?'daylight throughout':'dark throughout'})`)+` · <span style="color:${PC.day}">■</span> day <span style="color:${PC.civil}">■</span> civil <span style="color:${PC.naut}">■</span> nautical <span style="color:${PC.astro}">■</span> astro twilight <span style="color:${PC.night}">■</span> night`}
+ const s=SUN.ev.filter(e=>e.k==='sun');if(isPh()){$('#sunleg').innerHTML=s.length?s.map(e=>`${e.up?'☀↑':'☀↓'} ${zT(e.t)}`).join(' · '):(phase(0)==='day'?'Daylight throughout':'Dark throughout');return}$('#sunleg').innerHTML=(s.length?s.map(e=>`${e.up?'☀↑ Sunrise':'☀↓ Sunset'} EET ${fmt(e.t)} (${zT(e.t)})`).join(' · '):`No sunrise or sunset on this flight (${phase(0)==='day'?'daylight throughout':'dark throughout'})`)+` · <span style="color:${PC.day}">■</span> day <span style="color:${PC.civil}">■</span> civil <span style="color:${PC.naut}">■</span> nautical <span style="color:${PC.astro}">■</span> astro twilight <span style="color:${PC.night}">■</span> night`}
 function sunDraw(){gsun.innerHTML='';if(!SUN.on)return;const k=1/(2*view.s);
- gsun.innerHTML=events().map(e=>{const[x,y]=P(e.la,e.lo);if(e.k==='sun')return `<g transform="translate(${x} ${y})" style="pointer-events:none"><circle r="${6*k}" fill="#ffb300" stroke="#fff" stroke-width="${1.5*k}"/><text x="${9*k}" y="${4*k}" font-size="${11*k}" class="sunl">${e.up?'☀↑ Sunrise':'☀↓ Sunset'} ${zT(e.t)} · EET ${fmt(e.t)}</text></g>`;
+ gsun.innerHTML=events().map(e=>{const[x,y]=P(e.la,e.lo);if(e.k==='sun')return `<g transform="translate(${x} ${y})" style="pointer-events:none"><circle r="${6*k}" fill="#ffb300" stroke="#fff" stroke-width="${1.5*k}"/><text x="${9*k}" y="${4*k}" font-size="${11*k}" class="sunl">${isPh()?(e.up?'☀↑ ':'☀↓ ')+zT(e.t):(e.up?'☀↑ Sunrise ':'☀↓ Sunset ')+zT(e.t)+' · EET '+fmt(e.t)}</text></g>`;
   return `<circle cx="${x}" cy="${y}" r="${3*k}" fill="${e.k==='civil'?PC.civil:PC.naut}" stroke="#fff" stroke-width="${k}" style="pointer-events:none"><title>${e.k==='civil'?'Civil':'Nautical'} twilight ${e.up?'begins':'ends'} ${zT(e.t)}</title></circle>`}).join('')}
 function sunRead(){const r=$('#read');if(!r||!r.children[2])return;const e=r.children[2].querySelector('.dn');if(!e)return;
  const c=cur(),h=hz(T),a=sunAlt(c.la,c.lo,nowMs());
  const ph=a>h?'☀ Day':a>-6?'◐ Civil twilight':a>-12?'◐ Nautical twilight':a>-18?'☾ Astro twilight':'☾ Night',nx=events().find(x=>x.k==='sun'&&x.t>T);
- e.textContent=`${ph} at the aircraft${gpsFt()!=null?' (GPS alt '+Math.round(gpsFt()/100)+'00 ft)':''} · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'sunrise':'sunset'} in ${fmt(nx.t-T)} (${zT(nx.t)})`:''}`}
+ if(isPh()){e.textContent=`${ph.replace(' twilight','')} · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'☀↑':'☀↓'} ${zT(nx.t)}`:''}`;return}e.textContent=`${ph} at the aircraft${gpsFt()!=null?' (GPS alt '+Math.round(gpsFt()/100)+'00 ft)':''} · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'sunrise':'sunset'} in ${fmt(nx.t-T)} (${zT(nx.t)})`:''}`}
 const bt=zbBtn('sunb','SUN','Sunrise and sunset along the route',()=>{SUN.on=!SUN.on;lsSet('fm_sun',SUN.on?'1':'0');bt.classList.toggle('on',SUN.on);SUN.key='';sunBar();sunDraw()});if(bt)bt.classList.toggle('on',SUN.on);
 const s=document.createElement('style');s.textContent='#sunb.on{background:#ffb300;color:#000;border-color:#ffb300}.sunl{font-weight:700;fill:light-dark(#8a5a00,#ffd27a);paint-order:stroke;stroke:var(--sea);stroke-width:3px;vector-effect:non-scaling-stroke}';document.head.appendChild(s);
 var _snA=apply;apply=function(){_snA();sunDraw()};var _snU=update;update=function(){_snU();sunRead();const k=SUN.key;events();if(SUN.key!==k)sunDraw()};
 events();sunBar();sunDraw();sunRead();
+})();
+
+// ================= iPhone layout: Layers panel, compact DP and position boxes, fewer labels when zoomed out, fainter satellite =================
+(function(){
+const KEEP=new Set(['zi','zo','gps','clkb','dvb','zf','lyrb']),mw=$('#mapw'),zb=document.querySelector('.zb');if(!mw||!zb)return;
+const st=document.createElement('style');st.textContent=`
+body.phone .zb button{width:38px;height:38px;font-size:17px}
+body.phone .zb{gap:5px}
+.zb .ph{display:none}
+body.phone .legend{display:none}
+body.phone #gsat{opacity:.5}
+#lyrp{position:absolute;right:52px;top:10px;z-index:7;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.28);padding:8px 10px;font-size:13px;max-width:calc(100% - 70px);max-height:calc(100% - 20px);overflow:auto;display:none}
+#lyrp.open{display:block}
+#lyrp .lr{display:flex;align-items:center;gap:8px;margin:4px 0}
+#lyrp .lr button{width:52px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-size:11px;font-weight:700;flex:none}
+#lyrp .legend{position:static;display:flex;border:0;padding:4px 0 0;max-width:none;background:none}
+#lyrp h5{margin:8px 0 2px;font-size:12px;color:var(--mute);font-weight:600}
+body.phone #dpb{font-size:13px;max-width:calc(100% - 64px)}
+body.phone #dpb:not(.exp){font-size:0;padding-top:4px;padding-bottom:4px}
+body.phone #dpb:not(.exp)>*:not(.dpsum){display:none}
+.dpsum{display:none;font-size:13px;cursor:pointer}
+body.phone #dpb .dpsum{display:block}
+body.phone #dpb.exp .dpsum{margin-bottom:3px}
+body.phone .read div{font-size:12px;padding:6px 7px}
+body.phone .read b{font-size:15px}
+body.phone #read:not(.exp) .nf,body.phone #read:not(.exp) .omcn{display:none}
+body.phone #read:not(.exp)>div:nth-child(3)::after{content:'▾ more';display:block;color:var(--mute);font-size:11px}
+body.phone #sunleg{font-size:12px}`;document.head.appendChild(st);
+// Layers button and panel
+const lb=document.createElement('button');lb.id='lyrb';lb.textContent='☰';lb.title='Layers';lb.setAttribute('aria-label','Layers');zb.insertBefore(lb,zb.firstChild&&zb.children[2]||null);
+const pn=document.createElement('div');pn.id='lyrp';pn.innerHTML='<b>Layers</b><div class="lrs"></div><h5>Field colours</h5><div class="lgs"></div><h5>Daylight bar</h5><div class="sks"></div>';mw.appendChild(pn);
+['pointerdown','pointerup'].forEach(ev=>pn.addEventListener(ev,e=>e.stopPropagation()));
+lb.addEventListener('click',e=>{e.stopPropagation();pn.classList.toggle('open');lb.classList.toggle('on',pn.classList.contains('open'))});
+svg.addEventListener('pointerdown',()=>{if(pn.classList.contains('open')){pn.classList.remove('open');lb.classList.remove('on')}});
+let moved_=[];
+function toPhone(){document.body.classList.add('phone');const lrs=pn.querySelector('.lrs');
+ [...zb.querySelectorAll('button')].filter(b=>!KEEP.has(b.id)).forEach(b=>{const r=document.createElement('div');r.className='lr';const ph=document.createElement('span');ph.className='ph';b.replaceWith(ph);moved_.push([b,ph]);r.appendChild(b);r.insertAdjacentHTML('beforeend',`<span>${esc(b.title||b.textContent)}</span>`);lrs.appendChild(r)});
+ const lg=document.querySelector('#mapw>.legend');if(lg){const c=lg.cloneNode(true);pn.querySelector('.lgs').innerHTML='';pn.querySelector('.lgs').appendChild(c)}
+ pn.querySelector('.sks').innerHTML='<span style="color:#8fd3ff">■</span> day <span style="color:#f2b15a">■</span> civil <span style="color:#7b6fb8">■</span> nautical <span style="color:#3b3f7a">■</span> astro twilight <span style="color:#151a3a">■</span> night';
+ lb.style.display=''}
+function toWide(){document.body.classList.remove('phone');moved_.forEach(([b,ph])=>{const r=b.parentNode;ph.replaceWith(b);if(r&&r.classList.contains('lr'))r.remove()});moved_=[];pn.classList.remove('open');lb.classList.remove('on');lb.style.display='none'}
+function mode(){isPh()?(moved_.length||toPhone()):toWide();if(typeof apply==='function')apply();update()}
+// buttons added later by other sections (e.g. per flight) go to the panel too
+new MutationObserver(()=>{if(!isPh())return;const extra=[...zb.querySelectorAll('button')].filter(b=>!KEEP.has(b.id));if(extra.length){const lrs=pn.querySelector('.lrs');extra.forEach(b=>{const r=document.createElement('div');r.className='lr';const ph=document.createElement('span');ph.className='ph';b.replaceWith(ph);moved_.push([b,ph]);r.appendChild(b);r.insertAdjacentHTML('beforeend',`<span>${esc(b.title||b.textContent)}</span>`);lrs.appendChild(r)})}}).observe(zb,{childList:true});
+// compact DP box: one summary line, tap for the rest
+function dpSum(){const b=$('#dpb');if(!b||!isPh()||b.style.display==='none')return;let s=b.querySelector('.dpsum');if(s)s.remove();
+ const first=b.querySelector('b'),dp=first&&/^DP/.test(first.textContent)?first.textContent.replace(/^DP (\d+)\/\d+/,'DP$1'):'';const et=b.querySelector('.etpl'),q=et&&et.textContent.match(/Quickest D\/A1\/A2:\s*(\S+)\s*~(\S+)/);
+ const esc_=b.textContent.includes('Escape now')?' · ⛑':'',rule=b.querySelector('[class*="om"],.omb')?' · ⚠':'';
+ const txt=[dp,q?`Quickest ${q[1]} ${q[2]}`:''].filter(Boolean).join(' · ')||'Details';
+ b.insertAdjacentHTML('afterbegin',`<span class="dpsum"><b>${esc(txt)}</b>${esc_}${rule} <span style="color:var(--mute)">${b.classList.contains('exp')?'▴':'▾'}</span></span>`);
+ const sp=b.querySelector('.dpsum');['pointerdown','pointerup'].forEach(ev=>sp.addEventListener(ev,e=>e.stopPropagation()));sp.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();b.classList.toggle('exp');dpSum()})}
+// compact position box: tap to show next FIR / rule lines
+const rd=$('#read');if(rd)rd.addEventListener('click',e=>{if(!isPh()||e.target.closest('.omcn,a,button'))return;rd.classList.toggle('exp')});
+// fewer labels when zoomed out on the phone: next 3 waypoints + destination; no FIR entry labels
+var _lbP=labels;labels=function(k){if(!(isPh()&&view.s<2.2))return _lbP(k);const keep=WPL.slice(),nx=D.wp.filter(w=>w.t>T&&keep.includes(w.n)).slice(0,3).map(w=>w.n),last=D.wp[D.wp.length-1].n;
+ WPL.splice(0,WPL.length,...keep.filter(n=>nx.includes(n)||n===last));try{_lbP(k)}finally{WPL.splice(0,WPL.length,...keep)}};
+function firTidy(){if(isPh()&&view.s<2.2)svg.querySelectorAll('.firl').forEach(e=>e.remove())}
+var _phA=apply;apply=function(){_phA();firTidy();const b=$('#dpb');if(b&&isPh()&&!b.querySelector('.dpsum'))dpSum()};var _phU=update;update=function(){_phU();dpSum();firTidy()};
+try{matchMedia('(max-width:600px)').addEventListener('change',mode)}catch(e){}
+if(isPh())toPhone();else lb.style.display='none';apply();update();
 })();
