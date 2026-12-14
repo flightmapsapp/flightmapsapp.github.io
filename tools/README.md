@@ -116,3 +116,6 @@ A separate home-screen app, "Flight Study", at `/oma/` (own icon, manifest, serv
 - Traffic is drawn as small top-down aeroplanes (`tfPlane`, rotated to track, coloured as before); own aircraft larger, pink, ringed. Each has an invisible ~16 px tap circle; a tap opens the aircraft nearest the finger (`tfNear`, within 24 px).
 - Press and hold the map (~0.55 s, no drag) or right-click: `#aspop` card with the FIR(s) at that point (all VATSpy outlines `FIRA` + names `FIRN` from `tools/fir_names.json`, injected by `build_app.py`), on-route EET/Z and status from `FIRS`, OM-C rules (`OMCR`, button opens the Rules tab via `window.rlShowFM`) and NOTAMs for that FIR. If a SIGMET covers the point, the card first asks: Airspace details or each SIGMET (opens `sgShow`). The FIR outline is highlighted while the card is open; a tap elsewhere closes it.
 - `fir_names.json` was built from VATSpy.dat `[FIRs]` (first name per boundary, ATC words stripped, India/China sector names mapped to the FIR).
+
+## Diversion time rule
+All diversion times in the map (Quickest D/A1/A2 and ETPs via `tTo`, the DIV tab, the Escape tab) use the pilot's rule `divMin(d, gs)` at the top of `live_wx.js`: ground speed (wind-corrected cruise TAS, GPS or planned GS) until 130 NM from the field, then 27 min to touchdown; inside 130 NM pro rata (d/130 × 27). Change `DIVR` to adjust.

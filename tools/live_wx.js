@@ -1,3 +1,5 @@
+// Diversion time rule (pilot, 14 Dec 2026): cruise ground speed until 130 NM out, then 27 min to touchdown (descent + approach); inside 130 NM pro rata.
+const DIVR={nm:130,min:27};function divMin(d,gs){return d<=DIVR.nm?d/DIVR.nm*DIVR.min:(d-DIVR.nm)/Math.max(100,gs)*60+DIVR.min}
 // ---- Live weather (Flight Maps app): wx/latest.json is rebuilt every 15 min by the site's GitHub workflow ----
 var LW=null,LWC='flightmaps-v5';
 function lwIss(s){const m=String(s||'').match(/\b(\d{6})Z?\b/);return m?m[1]:''}
@@ -212,10 +214,10 @@ function brg(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad
 function planGS(t){const a=at(Math.max(0,t-3)),b=at(Math.min(EMAX,t+3)),dt=Math.min(EMAX,t+3)-Math.max(0,t-3);return dt>0?gc(a.la,a.lo,b.la,b.lo)/dt*60:0}
 function dvShow(){tab='div';document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected','false'));const c=cur();
  const gsG=gOn&&G&&G.spd>25?G.spd*1.94384:null,gs=gsG||planGS(T)||450;
- const rows=NR.slice(0,10).map(o=>{const a=o.a,b=Math.round(brg(c.la,c.lo,a.la,a.lo)),m=o.d/gs*60,lm=LW&&LW.metar[a.c],met=lm?lm.raw:(a.lm||a.pm||'');
+ const rows=NR.slice(0,10).map(o=>{const a=o.a,b=Math.round(brg(c.la,c.lo,a.la,a.lo)),m=divMin(o.d,gs),lm=LW&&LW.metar[a.c],met=lm?lm.raw:(a.lm||a.pm||'');
   return `<div class="dvr" data-c="${a.c}"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px"><span><span class="dot" style="display:inline-block;background:${col[a.wx]}"></span> <b>${esc(a.c)}</b><span class="tag">${esc(a.k)}</span> ${esc(a.n)}</span>
   <span class="nm" style="margin-left:auto"><b>${String(b).padStart(3,'0')}°T</b> ${Math.round(o.d)} NM · ${fmt(m)}</span></div>${met?`<div style="font:12px/1.35 ui-monospace,Menlo,monospace;margin-top:3px">${lwHl(met)}${lm?'':' <span class="k">(briefing copy)</span>'}</div>`:'<div class="k">no METAR</div>'}</div>`}).join('');
- $('#pane').innerHTML=`<h3>Divert from ${c.gps?'GPS position':'planned position at EET '+fmt(T)}</h3><p class="k" style="margin-top:0">${Math.abs(c.la).toFixed(2)}${c.la>=0?'N':'S'} ${Math.abs(c.lo).toFixed(2)}${c.lo>=0?'E':'W'} · times at ${Math.round(gs)} kt ${gsG?'GPS ground speed':'planned ground speed'} · direct great circle, true bearings, no descent or approach allowance. Exclusions applied. Tap a field for full weather and NOTAMs.</p>${rows}`;
+ $('#pane').innerHTML=`<h3>Divert from ${c.gps?'GPS position':'planned position at EET '+fmt(T)}</h3><p class="k" style="margin-top:0">${Math.abs(c.la).toFixed(2)}${c.la>=0?'N':'S'} ${Math.abs(c.lo).toFixed(2)}${c.lo>=0?'E':'W'} · times: ${Math.round(gs)} kt ${gsG?'GPS ground speed':'planned ground speed'} to 130 NM out, then 27 min to land · direct great circle, true bearings. Exclusions applied. Tap a field for full weather and NOTAMs.</p>${rows}`;
  const b=$('#dvb');if(b)b.classList.add('on')}
 $('#pane').addEventListener('click',e=>{const r=e.target.closest('.dvr');if(r)choose(r.dataset.c)});
 zbBtn('dvb','DIV','Divert: nearest fields from your position',()=>{dvShow();const p=$('#pane');p.scrollTop=0;if(innerWidth<=900)p.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -370,7 +372,7 @@ firDraw();firNext();
 // ---- Equal-time points between consecutive nearest D/A1/A2 fields (planned TAS, OFP winds) ----
 const TAS=CFG.tas||480,DAF=D.apts.filter(a=>DA.has(a.k));
 function wAt(t){const w=D.wp.find(x=>x.t>=t&&x.wd!=null)||[...D.wp].reverse().find(x=>x.wd!=null);return w?{d:w.wd,s:w.ws}:{d:0,s:0}}
-function tTo(p,a,t){const d=gc(p.la,p.lo,a.la,a.lo),b=rad(brg(p.la,p.lo,a.la,a.lo)),w=wAt(t),wd=rad(w.d),hw=w.s*Math.cos(wd-b),xw=w.s*Math.sin(wd-b);return d/(Math.sqrt(Math.max(1,TAS*TAS-xw*xw))-hw)*60}
+function tTo(p,a,t){const d=gc(p.la,p.lo,a.la,a.lo),b=rad(brg(p.la,p.lo,a.la,a.lo)),w=wAt(t),wd=rad(w.d),hw=w.s*Math.cos(wd-b),xw=w.s*Math.sin(wd-b);return divMin(d,Math.sqrt(Math.max(1,TAS*TAS-xw*xw))-hw)}
 const ETPS=(function(){const S=D.prof,near=S.map(r=>{let best=null,bd=1e9;DAF.forEach(a=>{if(excl(a,r.t)||gc(r.la,r.lo,a.la,a.lo)>900)return;const d=tTo(r,a,r.t);if(d<bd){bd=d;best=a}});return best});
  let bands=[];near.forEach((a,i)=>{if(!a)return;const l=bands[bands.length-1];if(l&&l.a===a)l.j1=i;else bands.push({a,j0:i,j1:i})});
  bands=bands.filter(x=>S[x.j1].t-S[x.j0].t>=6).reduce((o,x)=>{const l=o[o.length-1];if(l&&l.a===x.a)l.j1=x.j1;else o.push(x);return o},[]);
@@ -569,7 +571,7 @@ function done(pr,d){const lv=leave(pr,d.t);return lv&&!lv.back&&lv.deg>=20&&lv.t
 function notyet(pr,d){const lv=leave(pr,d.t);return lv&&lv.back&&lv.t!=null&&T<lv.t?lv:null}  // a "return via the route" escape applies only once you are past where it joins the route
 const ESCW=30; // minutes: an escape shows only from 30 min before its DP
 function summ(){const a=active(),pr=a.d.esc&&a.d.esc[a.k];if(!pr||done(pr,a.d)||notyet(pr,a.d))return null;if(a.k==='b'&&a.d.t-T>ESCW)return null;const c=cur(),pth=path(pr,c,T,a.d);if(!pth)return null;
- const nm=len(pth);return{a,pr,pth,nm,min:nm/TAS*60,mo:moraOf(pr,pth,T)}}
+ const nm=len(pth);return{a,pr,pth,nm,min:divMin(nm,TAS),mo:moraOf(pr,pth,T)}}
 // ---- map layer ----
 const gesc=document.createElementNS(NS,'g');gdp.parentNode.insertBefore(gesc,gdp);
 function escDraw(){const k=1/(2*view.s),S=summ();let h='';
@@ -602,7 +604,7 @@ function escShow(){tab='escape';document.querySelectorAll('.tabs button').forEac
  const p=$('#pane'),S=summ();let h=`<h3>Escape procedures</h3><p class="k" style="margin-top:0">OFP depressurisation diversions. The line on the map shows the one that applies at the ${gOn&&G?'GPS':'slider'} position. RAIG H2 and the OFP govern.</p>`;
  if(S){const a=ESCAPT(S.pr.apt);h+=`<div class="ec on"><h4>⛑ Now: ${S.a.k==='b'?'before':'after'} DP ${S.a.i+1} (${esc(S.a.d.n)}) → ${esc(S.pr.apt)}${a?' '+esc(a.n):''}</h4>
   <pre>${esc((S.a.k==='b'?'BEFORE':'AFTER')+' DP - '+S.pr.txt)}</pre><div class="k">${raigNote(S.pr)}</div><div class="k">${levelOff(S.pr.apt)}</div>
-  ${(()=>{const lv=leave(S.pr,S.a.d.t);return lv&&lv.deg>=20?`<div class="k" style="color:var(--route);font-weight:700">${lv.back?'Back along':'Follows'} the filed route to ${esc(lv.fix)}${lv.t!=null?' (EET '+fmt(lv.t)+', '+zt(lv.t)+')':''}, then turn ${lv.dir} ~${lv.deg}° onto ~${String(lv.trk).padStart(3,'0')}° → ${esc(lv.to)}.</div>`:''})()}<div class="big">${Math.round(S.nm)} NM · ~${fmt(S.min)} at ${TAS} kt TAS, no wind</div><div class="k">${S.pr.kind==='pts'?'Via '+esc(S.pth.slice(1).map(x=>x[2]).filter(Boolean).join(' ')):esc(routeTxt(S.pr))}</div>
+  ${(()=>{const lv=leave(S.pr,S.a.d.t);return lv&&lv.deg>=20?`<div class="k" style="color:var(--route);font-weight:700">${lv.back?'Back along':'Follows'} the filed route to ${esc(lv.fix)}${lv.t!=null?' (EET '+fmt(lv.t)+', '+zt(lv.t)+')':''}, then turn ${lv.dir} ~${lv.deg}° onto ~${String(lv.trk).padStart(3,'0')}° → ${esc(lv.to)}.</div>`:''})()}<div class="big">${Math.round(S.nm)} NM · ~${fmt(S.min)} (${TAS} kt TAS to 130 NM out, then 27 min to land, no wind)</div><div class="k">${S.pr.kind==='pts'?'Via '+esc(S.pth.slice(1).map(x=>x[2]).filter(Boolean).join(' ')):esc(routeTxt(S.pr))}</div>
   <div class="k">${moTxt(S.mo)}</div>${a&&a.note?`<div class="k">${esc(a.note)}</div>`:''}${wxBox(S.pr.apt)}${a?`<button data-c="${esc(S.pr.apt)}">Field view ${esc(S.pr.apt)} ›</button>`:''}</div>`}
  if(!S){const a=active(),pr=a.d.esc&&a.d.esc[a.k],lv=pr&&done(pr,a.d);const ny=pr&&notyet(pr,a.d);if(pr&&!lv&&!ny&&a.k==='b'&&a.d.t-T>ESCW)h+=`<div class="ec"><h4>No escape procedure in force yet</h4><div class="k">DP ${a.i+1} (${esc(a.d.n)}) is in ${fmt(a.d.t-T)}. Its escape appears on the map and in the DP box from 30 min before it (EET ${fmt(a.d.t-ESCW)}, ${zt(a.d.t-ESCW)}). Details below.</div></div>`;if(ny)h+=`<div class="ec"><h4>No escape procedure in force yet</h4><div class="k">The DP ${a.i+1} "before" escape returns along the route from ${esc(ny.fix)} (EET ${fmt(ny.t)}, ${zt(ny.t)}) to ${esc(pr.apt)}. Until you pass ${esc(ny.fix)}, turn back along the route or use Nearest / DIV.</div></div>`;
  if(lv)h+=`<div class="ec"><h4>No escape procedure in force</h4><div class="k">Past ${esc(lv.fix)} (EET ${fmt(lv.t)}, ${zt(lv.t)}), where the DP ${a.i+1} escape leaves the route. From here, use Nearest or DIV for a diversion.</div></div>`}
@@ -617,7 +619,7 @@ function escShow(){tab='escape';document.querySelectorAll('.tabs button').forEac
   <div class="k">Oxygen at dispatch: flight crew bottle ≥ 600 / 800 / 1000 / 1200 psi for 2 / 3 / 4 / 5 crew. Cabin ≥ 1300 psi with First (552 POB) or 1350 psi without (654 POB), less 1.5 psi per person below that, minimum 400 psi.</div>
   <div class="k">Northern Himalayan routes: no OFP DPs; use the NH DARD charts. Cabin O2 there: 1650 psi (First) / 1750 psi (no First). Routes LIDO could not compute: company NOTAM.</div>${R&&R.file?`<button data-raig="1">RAIG H1/H2 ›</button>`:''}</div>`}
  if(window.dardHtml)h+=window.dardHtml();
- h+=`<p class="k">Fix positions from the OFP; airports approximate. Great-circle distances (±5 NM), time at planned cruise TAS with no wind (slower once descended). MORA only where the escape uses filed-route legs.</p>`;
+ h+=`<p class="k">Fix positions from the OFP; airports approximate. Great-circle distances (±5 NM), time at planned cruise TAS with no wind to 130 NM out, then 27 min to land. MORA only where the escape uses filed-route legs.</p>`;
  p.innerHTML=h;p.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>choose(b.dataset.c));p.querySelectorAll('button[data-dp]').forEach(b=>b.onclick=()=>window.dardOpen(+b.dataset.dp));p.querySelectorAll('button[data-raig]').forEach(b=>b.onclick=()=>window.refOpen(CFG.raig.file,CFG.raig.title,CFG.raig.tabs,0));escSig=S?S.a.i+S.a.k:''}
 function escTick(){if(tab!=='escape')return;const S=summ(),sig=S?S.a.i+S.a.k:'';if(sig!==escSig||!(document.activeElement&&document.activeElement.tagName==='BUTTON'))escShow()}
 (function(){const tb=document.querySelector('.tabs');if(!tb)return;const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.t='escape';b.textContent='Escape';b.setAttribute('aria-selected','false');tb.appendChild(b);b.addEventListener('click',()=>escShow())})();
