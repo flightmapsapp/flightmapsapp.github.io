@@ -119,3 +119,8 @@ A separate home-screen app, "Flight Study", at `/oma/` (own icon, manifest, serv
 
 ## Diversion time rule
 All diversion times in the map (Quickest D/A1/A2 and ETPs via `tTo`, the DIV tab, the Escape tab) use the pilot's rule `divMin(d, gs)` at the top of `live_wx.js`: ground speed (wind-corrected cruise TAS, GPS or planned GS) until 130 NM from the field, then 27 min to touchdown; inside 130 NM pro rata (d/130 × 27). Change `DIVR` to adjust.
+
+## Sunrise and sunset along the route
+- Last section of `live_wx.js`. Sun altitude along the planned track (`at(t)`) at the time base in use (planned takeoff, or CLK/GPS via `nowMs()`), sampled each minute and refined by bisection.
+- Sunrise/sunset as seen from the aircraft: sun at −0.833° minus the horizon dip `0.0293·√h(m)`, with a simple altitude profile (climb ~25 min, cruise at the traffic "your level FL" or FL370, last ~27 min descending). Civil (−6°) and nautical (−12°) twilight also marked.
+- Map: orange sun markers with Z time and EET (small dots for twilight); a day/twilight/night bar under the time slider with a legend; the position box shows the phase, the sun's elevation and the next sunrise/sunset. **SUN** button toggles markers and bar (`fm_sun`).

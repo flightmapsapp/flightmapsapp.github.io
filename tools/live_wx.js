@@ -843,3 +843,39 @@ svg.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType!=='to
 var _asA=apply;apply=function(){_asA();if(AS){asMark();asPlace()}};
 const st=document.createElement('style');st.textContent='#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#aspop .asb{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line,#ccc);background:var(--bg,#f4f6f8);color:inherit;font:inherit;cursor:pointer;text-decoration:none}#aspop .asb:active{background:#0a84ff;color:#fff}';document.head.appendChild(st);
 })();
+
+// ================= Sunrise / sunset along the route (seen from the aircraft, horizon dip for the altitude) =================
+(function(){
+const SUN={on:lsGet('fm_sun','1')==='1',ev:[],key:''},gsun=document.createElementNS(NS,'g');gsun.setAttribute('id','gsun');gtf.parentNode.insertBefore(gsun,gtf);
+function cruiseFt(){return typeof TF!=='undefined'&&TF.own?TF.own*100:37000}
+function altFt(t){return cruiseFt()*Math.max(0,Math.min(1,t/25,(EMAX-t)/27))}   // simple profile: climb ~25 min, last ~27 min descending
+function dip(ft){return 0.0293*Math.sqrt(Math.max(0,ft*0.3048))}               // horizon dip in degrees
+function msAt(t){return nowMs()+(t-T)*60000}                                    // planned takeoff, or the clock/GPS time base
+function hz(t){return -0.833-dip(altFt(t))}                                     // sun altitude at sunrise/sunset seen from the aircraft
+const TL=D.prof[D.prof.length-1].t;function atS(t){return at(Math.max(0,Math.min(t,TL)))}
+function sAlt(t){const p=atS(t);return sunAlt(p.la,p.lo,msAt(t))}
+function events(){const key=Math.round((nowMs()-T*60000)/60000)+'|'+cruiseFt();if(key===SUN.key)return SUN.ev;SUN.key=key;const ev=[];
+ const LV=[['sun',t=>hz(t)],['civil',()=>-6],['naut',()=>-12]];
+ LV.forEach(([k,h])=>{let pv=sAlt(0)-h(0);for(let t=1;t<=TL;t++){const v=sAlt(t)-h(t);if(Math.sign(v)!==Math.sign(pv)&&pv!==0){let a=t-1,b=t;for(let i=0;i<12;i++){const m=(a+b)/2,vm=sAlt(m)-h(m);if(Math.sign(vm)===Math.sign(pv))a=m;else b=m}
+   const tt=(a+b)/2,p=atS(tt);ev.push({k,up:v>0,t:tt,la:p.la,lo:p.lo})}pv=v}});
+ ev.sort((a,b)=>a.t-b.t);SUN.ev=ev;sunBar();return ev}
+function zT(t){return new Date(msAt(t)).toISOString().slice(11,16).replace(':','')+'Z'}
+function phase(t){const a=sAlt(t);return a>hz(t)?'day':a>-6?'civil':a>-12?'naut':a>-18?'astro':'night'}
+const PC={day:'#8fd3ff',civil:'#f2b15a',naut:'#7b6fb8',astro:'#3b3f7a',night:'#151a3a'},PN={day:'Day',civil:'Civil twilight',naut:'Nautical twilight',astro:'Astronomical twilight',night:'Night'};
+function sunBar(){let b=$('#sunbar');const ctl=document.querySelector('.ctl');if(!SUN.on){if(b)b.remove();return}if(!ctl)return;
+ if(!b){ctl.insertAdjacentHTML('afterend','<div id="sunbar" title="Daylight at the aircraft along the flight" style="position:relative;height:9px;border-radius:5px;margin:4px 0 2px;overflow:hidden"></div><div id="sunleg" class="k" style="font-size:11px;margin-bottom:4px"></div>');b=$('#sunbar')}
+ const n=160,st=[];let last=null;for(let i=0;i<=n;i++){const t=EMAX*i/n,ph=phase(t);if(ph!==last){if(last)st.push(`${PC[last]} ${(i/n*100).toFixed(1)}%`);st.push(`${PC[ph]} ${(i/n*100).toFixed(1)}%`);last=ph}}st.push(`${PC[last]} 100%`);
+ b.style.background=`linear-gradient(90deg,${st.join(',')})`;
+ const s=SUN.ev.filter(e=>e.k==='sun');$('#sunleg').innerHTML=(s.length?s.map(e=>`${e.up?'☀↑ Sunrise':'☀↓ Sunset'} EET ${fmt(e.t)} (${zT(e.t)})`).join(' · '):`No sunrise or sunset on this flight (${phase(0)==='day'?'daylight throughout':'dark throughout'})`)+` · <span style="color:${PC.day}">■</span> day <span style="color:${PC.civil}">■</span> civil <span style="color:${PC.naut}">■</span> nautical <span style="color:${PC.astro}">■</span> astro twilight <span style="color:${PC.night}">■</span> night`}
+function sunDraw(){gsun.innerHTML='';if(!SUN.on)return;const k=1/(2*view.s);
+ gsun.innerHTML=events().map(e=>{const[x,y]=P(e.la,e.lo);if(e.k==='sun')return `<g transform="translate(${x} ${y})" style="pointer-events:none"><circle r="${6*k}" fill="#ffb300" stroke="#fff" stroke-width="${1.5*k}"/><text x="${9*k}" y="${4*k}" font-size="${11*k}" class="sunl">${e.up?'☀↑ Sunrise':'☀↓ Sunset'} ${zT(e.t)} · EET ${fmt(e.t)}</text></g>`;
+  return `<circle cx="${x}" cy="${y}" r="${3*k}" fill="${e.k==='civil'?PC.civil:PC.naut}" stroke="#fff" stroke-width="${k}" style="pointer-events:none"><title>${e.k==='civil'?'Civil':'Nautical'} twilight ${e.up?'begins':'ends'} ${zT(e.t)}</title></circle>`}).join('')}
+function sunRead(){const r=$('#read');if(!r||!r.children[2])return;const e=r.children[2].querySelector('.dn');if(!e)return;
+ const c=cur(),gpsAlt=gOn&&G&&G.alt!=null&&G.alt>300?G.alt*3.28084:null,h=-0.833-dip(gpsAlt??altFt(T)),a=sunAlt(c.la,c.lo,nowMs());
+ const ph=a>h?'☀ Day':a>-6?'◐ Civil twilight':a>-12?'◐ Nautical twilight':a>-18?'☾ Astro twilight':'☾ Night',nx=events().find(x=>x.k==='sun'&&x.t>T);
+ e.textContent=`${ph} at the aircraft · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'sunrise':'sunset'} in ${fmt(nx.t-T)} (${zT(nx.t)})`:''}`}
+const bt=zbBtn('sunb','SUN','Sunrise and sunset along the route',()=>{SUN.on=!SUN.on;lsSet('fm_sun',SUN.on?'1':'0');bt.classList.toggle('on',SUN.on);SUN.key='';sunBar();sunDraw()});if(bt)bt.classList.toggle('on',SUN.on);
+const s=document.createElement('style');s.textContent='#sunb.on{background:#ffb300;color:#000;border-color:#ffb300}.sunl{font-weight:700;fill:light-dark(#8a5a00,#ffd27a);paint-order:stroke;stroke:var(--sea);stroke-width:3px;vector-effect:non-scaling-stroke}';document.head.appendChild(s);
+var _snA=apply;apply=function(){_snA();sunDraw()};var _snU=update;update=function(){_snU();sunRead();const k=SUN.key;events();if(SUN.key!==k)sunDraw()};
+events();sunBar();sunDraw();sunRead();
+})();
