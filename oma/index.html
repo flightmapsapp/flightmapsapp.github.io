@@ -51,6 +51,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 .lbl{font-size:12px;color:var(--mut);margin-bottom:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--edge);background:var(--glass);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px;color:var(--mut)}
+.chips .sep{flex:none;width:1px;margin:4px 4px;background:var(--edge)}.chips .grp{font-weight:600}
 .chips button[aria-pressed=true]{color:var(--ink);border-color:transparent;background:linear-gradient(135deg,rgba(88,200,255,.28),rgba(155,123,255,.3))}
 :root[data-theme=light] .chips button[aria-pressed=true]{background:linear-gradient(135deg,#d7ecff,#e6deff)}
 </style>
@@ -67,7 +68,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
   <button data-v="where">Where is it?</button>
   <button data-v="prog">Progress</button>
  </nav>
- <div class="chipw"><div class="lbl">Chapters</div><div class="chips" id="chips"></div></div>
+ <div class="chipw"><div class="lbl">Chapters · OM-A and FCOM</div><div class="chips" id="chips"></div></div>
 </div>
 <style>
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
@@ -122,20 +123,21 @@ const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezone
 const hash=s=>{let h=5381;for(const ch of s)h=((h<<5)+h+ch.charCodeAt(0))|0;return (h>>>0).toString(36)};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const INT=[0,1,2,4,8,16,32];
-const CH=['1','2','3','4','5','6','7','8A','8B','8C','9','10','11','12','13'];
+const OMA=['1','2','3','4','5','6','7','8A','8B','8C','9','10','11','12','13'],FC=['LIM','SYS','PRO','PER'],CH=[...OMA,...FC];
+const isF=k=>FC.includes(k),refL=it=>(isF(it.ch)?'FCOM ':'OM-A ')+it.r;
 const KEY='oma_progress';
 
 let D=null,items=[],byId={},stats={},hist=[],filter=new Set(CH),view='study';
 let study=null,quiz=null,where=null;
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filter)filter=new Set(s.filter.filter(c=>CH.includes(c)))}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filter)filter=new Set(s.filter.filter(c=>CH.includes(c)));if(!s.fc){FC.forEach(k=>filter.add(k))}}}catch(e){}
 if(!filter.size)filter=new Set(CH);
 
 function headCh(n){const p=n.split('.');if(p[0]!=='8')return p[0];const s=+p[1];return s<=1?'8A':s<=3?'8B':'8C'}
-function chName(k){const n=k.replace(/[ABC]$/,'');const base=D.chapters[n]||'';const part={'8A':' (prep, minima, fuel)','8B':' (ground, flight)','8C':' (AWOPS, ETOPS, MEL)'}[k]||'';return 'Ch '+k+' — '+base+part}
+function chName(k){if(isF(k))return 'FCOM '+k+' — '+(D.chapters[k]||'');const n=k.replace(/[ABC]$/,'');const base=D.chapters[n]||'';const part={'8A':' (prep, minima, fuel)','8B':' (ground, flight)','8C':' (AWOPS, ETOPS, MEL)'}[k]||'';return 'Ch '+k+' — '+base+part}
 
 function build(){
- D.cards.forEach(([ch,q,a,r])=>{const h=hash(ch+'|'+q);items.push({id:'c'+h,t:'card',ch,q,a,r});items.push({id:'w'+h,t:'which',ch,q,a,r})});
+ D.cards.forEach(([ch,q,a,r])=>{const h=hash(ch+'|'+q);items.push({id:'c'+h,t:'card',ch,q,a,r});if(!isF(ch))items.push({id:'w'+h,t:'which',ch,q,a,r})});
  D.heads.forEach(([c,n,t])=>items.push({id:'h'+n,t:'head',ch:headCh(n),n,title:t}));
  items.forEach(i=>byId[i.id]=i);
 }
@@ -147,16 +149,18 @@ function grade(it,ok){
 }
 function logSession(mode,score,total){hist.unshift({t:Date.now(),m:mode,s:score,n:total,ch:[...filter].join(',')});hist=hist.slice(0,300);persist()}
 
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stats,hist,filter:[...filter]}))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stats,hist,filter:[...filter],fc:1}))}catch(e){}}
 function pool(t){return items.filter(i=>i.t===t&&filter.has(i.ch))}
 
 /* ---------- chips ---------- */
 function chips(){
- $('#chips').innerHTML=`<button data-c="all" aria-pressed="${filter.size===CH.length}">All</button>`+CH.map(k=>`<button data-c="${k}" aria-pressed="${filter.has(k)}">${k}</button>`).join('');
+ const grp=(g,l)=>`<button data-c="${l}" class="grp" aria-pressed="${g.every(k=>filter.has(k))}">${l}</button>`,chip=k=>`<button data-c="${k}" aria-pressed="${filter.has(k)}">${k}</button>`;
+ $('#chips').innerHTML=`<button data-c="all" aria-pressed="${filter.size===CH.length}">All</button>`+grp(OMA,'OM-A')+OMA.map(chip).join('')+'<span class="sep"></span>'+grp(FC,'FCOM')+FC.map(chip).join('');
 }
 $('#chips').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
  if(c==='all')filter=filter.size===CH.length?new Set():new Set(CH);
+ else if(c==='OM-A'||c==='FCOM'){const g=c==='FCOM'?FC:OMA;filter=g.every(k=>filter.has(k))&&filter.size===g.length?new Set(CH):new Set(g)}
  else filter.has(c)?filter.delete(c):filter.add(c);
  if(!filter.size)filter=new Set([c==='all'?'1':c]);
  study=quiz=where=null;persist();chips();render();
@@ -179,7 +183,7 @@ function vStudy(){
  const it=s.q[s.i];
  return head+`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>${s.i+1} / ${s.q.length}</span></div>
  <div class="q">${esc(it.q)}</div>
- ${s.show?`<div class="a">${esc(it.a)}<br><span class="ref">OM-A ${esc(it.r)}</span></div>
+ ${s.show?`<div class="a">${esc(it.a)}<br><span class="ref">${esc(refL(it))}</span></div>
  <div class="row"><button class="btn miss" data-a="miss">Missed it</button><button class="btn good" data-a="got">Got it</button></div>`
  :`<div class="row"><button class="btn pri" data-a="show">Show answer</button></div>`}</div>`;
 }
@@ -202,14 +206,14 @@ function vQuiz(){
  if(z.i>=z.qs.length){
   const miss=z.qs.filter(q=>q.pick!==q.it.a);
   return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">${z.ok===z.qs.length?'Perfect round.':'Round complete.'}</div>
-  ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.it.q)}</b>${esc(q.it.a)} <span class="ref">${esc(q.it.r)}</span></li>`).join('')}</ul>`:''}
+  ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.it.q)}</b>${esc(q.it.a)} <span class="ref">${esc(refL(q.it))}</span></li>`).join('')}</ul>`:''}
   <div class="row"><button class="btn pri" data-a="again">New round</button></div></div>`;
  }
  const q=z.qs[z.i],it=q.it;
  return`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
  <div class="q">${esc(it.q)}</div>
  <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!==null?(o===it.a?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!==null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
- ${q.pick!==null?`<div class="sub">${q.pick===it.a?'Correct.':'Not quite.'} <span class="ref">OM-A ${esc(it.r)}</span></div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
+ ${q.pick!==null?`<div class="sub">${q.pick===it.a?'Correct.':'Not quite.'} <span class="ref">${esc(refL(it))}</span></div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
 }
 
 /* ---------- where is it ---------- */
@@ -221,13 +225,13 @@ function newWhere(){
   chosen.push({it,kind:'topic',prompt:'Which section covers this topic?',stem:it.title,ans:it.n,opts:shuf([it.n,...shuf(pool2).map(o=>o.n).filter(x=>x!==it.n).slice(0,3)])})});
  hp.slice(7,10).forEach(it=>{const sib=heads.filter(o=>o.ch===it.ch&&o.n!==it.n);const pool2=sib.length>=3?sib:heads.filter(o=>o.n!==it.n);
   chosen.push({it,kind:'num',prompt:'What does section '+it.n+' cover?',stem:'OM-A '+it.n,ans:it.title,opts:shuf([it.title,...[...new Set(shuf(pool2).map(o=>o.title))].filter(x=>x!==it.title).slice(0,3)])})});
- wp.slice(0,Math.max(0,10-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch);
+ wp.slice(0,Math.max(0,10-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch&&!isF(k));
   chosen.push({it,kind:'chap',prompt:'Which chapter answers this?',stem:it.q,ans:chName(it.ch),opts:shuf([chName(it.ch),...shuf(nums).slice(0,3).map(chName)]),extra:it.a+' · OM-A '+it.r})});
  where={qs:shuf(chosen),i:0,ok:0};
 }
 function vWhere(){
  if(!where)newWhere();const z=where;
- if(!z.qs.length)return`<p class="empty">No sections in the chapters selected.</p>`;
+ if(!z.qs.length)return`<p class="empty">${[...filter].every(isF)?'Where is it? covers the OM-A only. Pick an OM-A chapter above.':'No sections in the chapters selected.'}</p>`;
  if(z.i>=z.qs.length){
   const miss=z.qs.filter(q=>q.pick!==q.ans);
   return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">Manual map round complete.</div>
@@ -261,7 +265,7 @@ function vProg(){
  <div class="stat"><div class="big">${streak}</div><span>day study streak</span></div></div>
  <p class="sub">A card counts as mastered once you've answered it right about four times in a row on the spaced schedule.</p>
  <h2>By chapter</h2><p class="sub">Bar: cards mastered. Figure: share of answers correct.</p>${rows}
- <h2>Cards to work on</h2>${weak.length?`<ul class="weak">${weak.map(i=>`<li><b>${esc(i.q)}</b>${esc(i.a)} <span class="ref">OM-A ${esc(i.r)}</span> · ${stats[i.id].c}/${stats[i.id].n} right</li>`).join('')}</ul>`:'<p class="sub">Nothing missed yet.</p>'}
+ <h2>Cards to work on</h2>${weak.length?`<ul class="weak">${weak.map(i=>`<li><b>${esc(i.q)}</b>${esc(i.a)} <span class="ref">${esc(refL(i))}</span> · ${stats[i.id].c}/${stats[i.id].n} right</li>`).join('')}</ul>`:'<p class="sub">Nothing missed yet.</p>'}
  <h2>Recent sessions</h2>${hist.length?`<ul class="hist">${hist.slice(0,15).map(h=>`<li>${esc(new Date(h.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))} · ${esc(mn[h.m]||h.m)} · <b>${h.s} / ${h.n}</b></li>`).join('')}</ul>`:'<p class="sub">No sessions yet. Finish a flashcard set or a quiz round and it appears here.</p>'}
  <h2>Back up or move progress</h2><p class="sub">Scores are saved on this device only. To move them to another device, copy a backup code here and restore it there; scores from both are merged.</p>
  <div class="row" style="margin-top:10px"><button class="btn" data-a="bk">Copy backup code</button><button class="btn" data-a="rs">Restore from a code</button></div>
