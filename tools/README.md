@@ -105,3 +105,9 @@ Plain-language "What to do now" (`window.dardDo`): turn back or carry on (with t
 - `build_app.py device-refs <NAME|id> all|shared`: an opt-in device gets every Reference document (all) or only shared ones.
 - `build_app.py device-remove <NAME|id>`: drop a device and re-encrypt everything without it. `device-name <id> <NAME>` names an existing one; `devices` lists them.
 - Names and share lists are kept only in the plaintext folder (`devices_meta.json`), never in the repo. The home screen on an opt-in device shows "No flights shared with this device yet" instead of the set-up box.
+
+## OM-A Trainer (oma/)
+A separate home-screen app at `/oma/` (own icon, manifest, service worker and key store) for studying OM-A: spaced-repetition flashcards, quiz rounds, and "Where is it?" questions built from the manual's section headings. Scores stay on each device (`localStorage`), with a backup code to move them.
+- Cards are sealed per device like flights, but with the trainer's own device list `oma/devices.json` (codes start `OMKEY1.`; an iOS home-screen app keeps its own key store, so Flight Maps codes don't carry over).
+- `python3 tools/build_oma.py device <OMKEY1.id.key>` adds a device and re-seals `oma/data.json`; `device-remove <id>`, `devices`, `build`.
+- Plaintext cards: `$FM_PLAIN/oma_trainer.json` (private store `plain/`), never in this repo.

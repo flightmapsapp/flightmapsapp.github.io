@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OM-A Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OM-A"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>try{const t=localStorage.getItem('oma_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+@font-face{font-family:NF;src:url(data:font/woff;base64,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) format('woff');font-weight:200;font-display:block}
+:root{--bg:#eceee9;--card:#fff;--ink:#16202a;--mut:#6b7580;--line:#dfe2dc;--pan:#f2f3ef;--mag:#c4127e;--blu:#0a6cd6;--ok:#1d7a3a;--bad:#b3261e;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1216;--card:#181d23;--ink:#e6e9ec;--mut:#8f99a3;--line:#262d35;--pan:#20262d;--mag:#ff5fb4;--blu:#5aa8ff;--ok:#5fd08a;--bad:#ff8a80;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1216;--card:#181d23;--ink:#e6e9ec;--mut:#8f99a3;--line:#262d35;--pan:#20262d;--mag:#ff5fb4;--blu:#5aa8ff;--ok:#5fd08a;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{line-height:1.1;margin:0}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
+.wm{font:200 21px NF,-apple-system,system-ui,sans-serif;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+#thb{width:44px;height:44px;border:0;background:none;color:var(--ink);padding:10px}#thb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.top{display:flex;align-items:center;gap:12px;padding-block:12px;flex-wrap:wrap}
+#sync{font-size:13px;color:var(--mut)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px}
+nav button{border:0;background:none;padding:10px 14px;border-radius:8px;font-weight:600;color:var(--mut);min-height:44px;flex:none}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top"><div class="wm">OM-A Trainer</div><span id="sync"></span><button id="thb" aria-label="Theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>
+  <nav id="tabs">
+   <button data-v="study" aria-current="true">Flashcards</button>
+   <button data-v="quiz">Quiz</button>
+   <button data-v="where">Where is it?</button>
+   <button data-v="prog">Progress</button>
+  </nav>
+ </div>
+</header>
+
+<style>
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding-block:14px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--blu);border-color:var(--blu);color:var(--bg)}
+.lbl{font-size:13px;color:var(--mut);margin-top:12px}
+</style>
+<div class="wrap">
+ <div class="lbl">Chapters to study</div>
+ <div class="chips" id="chips"></div>
+</div>
+
+<style>
+main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.setup textarea{width:100%;height:90px;font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;background:var(--pan);padding:8px}
+.card{border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,32px);background:var(--card);box-shadow:0 1px 2px rgba(20,30,40,.06),0 6px 20px rgba(20,30,40,.06);min-height:280px;display:flex;flex-direction:column;gap:14px}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.meta b{color:var(--mag);font-weight:600}
+.q{font-weight:650;font-size:clamp(22px,4.4vw,32px);line-height:1.2}
+.a{font-size:19px;border-top:1px dashed var(--line);padding-top:14px}
+.ref{display:inline-block;margin-top:8px;font-size:14px;color:var(--blu);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:10px;padding:12px 18px;min-height:48px;font-weight:600;flex:1 1 140px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.good{border-color:var(--ok);color:var(--ok)}
+.btn.miss{border-color:var(--bad);color:var(--bad)}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:12px 14px;min-height:48px;font-size:16px}
+.opt:hover{border-color:var(--ink)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt[disabled]{cursor:default}
+.bar{height:8px;background:var(--pan);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mag)}
+.sub{color:var(--mut);font-size:15px}
+.empty{padding:40px 0;text-align:center;color:var(--mut)}
+.big{font-size:44px;font-weight:700;color:var(--mag);line-height:1}
+.status{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;font-size:15px;color:var(--mut)}
+.status b{color:var(--ink)}
+</style>
+<main class="wrap" id="view"><p class="empty">Loading cards…</p></main>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:8px 0 24px}
+.stat{border-top:3px solid var(--ink);padding-top:8px}
+.stat span{display:block;font-size:14px;color:var(--mut)}
+.chrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.chrow .n{text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:28px;margin:28px 0 8px}
+.hist,.weak{list-style:none;padding:0;margin:0}
+.hist li,.weak li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.weak b{display:block}
+.danger{border:1px solid var(--bad);color:var(--bad);background:none;border-radius:8px;padding:10px 14px;min-height:44px;margin-top:20px}
+@media(max-width:520px){.chrow{grid-template-columns:minmax(0,1fr) 4em}.chrow .bar{grid-column:1/-1;order:3}}
+</style>
+
+<script src="crypto.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
+const hash=s=>{let h=5381;for(const ch of s)h=((h<<5)+h+ch.charCodeAt(0))|0;return (h>>>0).toString(36)};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const INT=[0,1,2,4,8,16,32];
+const CH=['1','2','3','4','5','6','7','8A','8B','8C','9','10','11','12','13'];
+const KEY='oma_progress';
+
+let D=null,items=[],byId={},stats={},hist=[],filter=new Set(CH),view='study';
+let study=null,quiz=null,where=null;
+
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filter)filter=new Set(s.filter.filter(c=>CH.includes(c)))}}catch(e){}
+if(!filter.size)filter=new Set(CH);
+
+function headCh(n){const p=n.split('.');if(p[0]!=='8')return p[0];const s=+p[1];return s<=1?'8A':s<=3?'8B':'8C'}
+function chName(k){const n=k.replace(/[ABC]$/,'');const base=D.chapters[n]||'';const part={'8A':' (prep, minima, fuel)','8B':' (ground, flight)','8C':' (AWOPS, ETOPS, MEL)'}[k]||'';return 'Ch '+k+' — '+base+part}
+
+function build(){
+ D.cards.forEach(([ch,q,a,r])=>{const h=hash(ch+'|'+q);items.push({id:'c'+h,t:'card',ch,q,a,r});items.push({id:'w'+h,t:'which',ch,q,a,r})});
+ D.heads.forEach(([c,n,t])=>items.push({id:'h'+n,t:'head',ch:headCh(n),n,title:t}));
+ items.forEach(i=>byId[i.id]=i);
+}
+const rec=id=>stats[id]||{n:0,c:0,b:0,d:0,l:0};
+function grade(it,ok){
+ const r={...rec(it.id)};r.n++;if(ok)r.c++;
+ r.b=ok?Math.min(r.b+1,6):1;r.d=today()+(ok?INT[r.b]:0);r.l=Date.now();
+ stats[it.id]=r;persist();
+}
+function logSession(mode,score,total){hist.unshift({t:Date.now(),m:mode,s:score,n:total,ch:[...filter].join(',')});hist=hist.slice(0,300);persist()}
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stats,hist,filter:[...filter]}))}catch(e){}}
+function pool(t){return items.filter(i=>i.t===t&&filter.has(i.ch))}
+
+/* ---------- chips ---------- */
+function chips(){
+ $('#chips').innerHTML=`<button data-c="all" aria-pressed="${filter.size===CH.length}">All</button>`+CH.map(k=>`<button data-c="${k}" aria-pressed="${filter.has(k)}">${k}</button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
+ if(c==='all')filter=filter.size===CH.length?new Set():new Set(CH);
+ else filter.has(c)?filter.delete(c):filter.add(c);
+ if(!filter.size)filter=new Set([c==='all'?'1':c]);
+ study=quiz=where=null;persist();chips();render();
+});
+
+/* ---------- flashcards ---------- */
+function newStudy(){
+ const p=pool('card'),t=today();
+ const due=p.filter(i=>{const r=stats[i.id];return r&&r.n&&r.d<=t}).sort((a,b)=>stats[a.id].d-stats[b.id].d);
+ const fresh=shuf(p.filter(i=>!stats[i.id]||!stats[i.id].n)).slice(0,Math.max(0,20-due.length));
+ study={q:[...due.slice(0,30),...fresh],i:0,show:false,ok:0,done:0,dueN:due.length,newN:p.filter(i=>!stats[i.id]||!stats[i.id].n).length};
+}
+function vStudy(){
+ if(!study)newStudy();const s=study,p=pool('card');
+ const mastered=p.filter(i=>(stats[i.id]?.b||0)>=4).length;
+ const head=`<div class="status"><span><b>${s.dueN}</b> due for review</span><span><b>${s.newN}</b> not yet seen</span><span><b>${mastered}</b> of ${p.length} mastered</span></div>`;
+ if(s.i>=s.q.length){
+  return head+`<div class="card"><div class="big">${s.done?Math.round(100*s.ok/s.done)+'%':'All done'}</div><div class="q">${s.done?`Session complete: ${s.ok} of ${s.done} known.`:'Nothing due right now in these chapters.'}</div><p class="sub">Missed cards stay due until you get them right. Known cards come back after 1, 2, 4, 8, 16, then 32 days.</p><div class="row"><button class="btn pri" data-a="more">Study more cards</button></div></div>`;
+ }
+ const it=s.q[s.i];
+ return head+`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>${s.i+1} / ${s.q.length}</span></div>
+ <div class="q">${esc(it.q)}</div>
+ ${s.show?`<div class="a">${esc(it.a)}<br><span class="ref">OM-A ${esc(it.r)}</span></div>
+ <div class="row"><button class="btn miss" data-a="miss">Missed it</button><button class="btn good" data-a="got">Got it</button></div>`
+ :`<div class="row"><button class="btn pri" data-a="show">Show answer</button></div>`}</div>`;
+}
+
+/* ---------- quiz ---------- */
+function pickWeighted(p,n){
+ const t=today();
+ return p.map(i=>{const r=stats[i.id];let w=Math.random();if(!r||!r.n)w+=1;else{if(r.d<=t)w+=1.5;w+=(1-r.c/r.n)*2}return[w,i]}).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
+}
+function newQuiz(){
+ const p=pool('card');const qs=pickWeighted(p,10).map(it=>{
+  const same=p.filter(o=>o.ch===it.ch&&o.a!==it.a);const others=[...new Set(shuf(same.length>=3?same:items.filter(o=>o.t==='card'&&o.a!==it.a)).map(o=>o.a))].slice(0,3);
+  return{it,opts:shuf([it.a,...others]),pick:null};
+ });
+ quiz={qs,i:0,ok:0};
+}
+function vQuiz(){
+ if(!quiz)newQuiz();const z=quiz;
+ if(!z.qs.length)return`<p class="empty">No cards in the chapters selected.</p>`;
+ if(z.i>=z.qs.length){
+  const miss=z.qs.filter(q=>q.pick!==q.it.a);
+  return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">${z.ok===z.qs.length?'Perfect round.':'Round complete.'}</div>
+  ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.it.q)}</b>${esc(q.it.a)} <span class="ref">${esc(q.it.r)}</span></li>`).join('')}</ul>`:''}
+  <div class="row"><button class="btn pri" data-a="again">New round</button></div></div>`;
+ }
+ const q=z.qs[z.i],it=q.it;
+ return`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
+ <div class="q">${esc(it.q)}</div>
+ <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!==null?(o===it.a?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!==null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+ ${q.pick!==null?`<div class="sub">${q.pick===it.a?'Correct.':'Not quite.'} <span class="ref">OM-A ${esc(it.r)}</span></div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
+}
+
+/* ---------- where is it ---------- */
+function depth(n){return n.split('.').length}
+function newWhere(){
+ const heads=pool('head'),which=pool('which');const chosen=[];
+ const hp=pickWeighted(heads,14),wp=pickWeighted(which,4);
+ hp.slice(0,7).forEach(it=>{const sib=heads.filter(o=>o.ch===it.ch&&o.n!==it.n&&Math.abs(depth(o.n)-depth(it.n))<=1);const pool2=sib.length>=3?sib:heads.filter(o=>o.n!==it.n);
+  chosen.push({it,kind:'topic',prompt:'Which section covers this topic?',stem:it.title,ans:it.n,opts:shuf([it.n,...shuf(pool2).map(o=>o.n).filter(x=>x!==it.n).slice(0,3)])})});
+ hp.slice(7,10).forEach(it=>{const sib=heads.filter(o=>o.ch===it.ch&&o.n!==it.n);const pool2=sib.length>=3?sib:heads.filter(o=>o.n!==it.n);
+  chosen.push({it,kind:'num',prompt:'What does section '+it.n+' cover?',stem:'OM-A '+it.n,ans:it.title,opts:shuf([it.title,...[...new Set(shuf(pool2).map(o=>o.title))].filter(x=>x!==it.title).slice(0,3)])})});
+ wp.slice(0,Math.max(0,10-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch);
+  chosen.push({it,kind:'chap',prompt:'Which chapter answers this?',stem:it.q,ans:chName(it.ch),opts:shuf([chName(it.ch),...shuf(nums).slice(0,3).map(chName)]),extra:it.a+' · OM-A '+it.r})});
+ where={qs:shuf(chosen),i:0,ok:0};
+}
+function vWhere(){
+ if(!where)newWhere();const z=where;
+ if(!z.qs.length)return`<p class="empty">No sections in the chapters selected.</p>`;
+ if(z.i>=z.qs.length){
+  const miss=z.qs.filter(q=>q.pick!==q.ans);
+  return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">Manual map round complete.</div>
+  ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.stem)}</b>${esc(q.ans)}</li>`).join('')}</ul>`:''}
+  <div class="row"><button class="btn pri" data-a="again">New round</button></div></div>`;
+ }
+ const q=z.qs[z.i];
+ return`<div class="card"><div class="meta"><span><b>${esc(q.prompt)}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
+ <div class="q">${esc(q.stem)}</div>
+ <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o===q.ans?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+ ${q.pick!=null?`<div class="sub">${q.pick===q.ans?'Correct.':'Answer: '+esc(q.ans)+'.'}${q.kind!=='chap'?' <span class="ref">'+esc(q.it.n+' — '+q.it.title)+'</span>':' <span class="ref">'+esc(q.extra)+'</span>'}</div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
+}
+
+/* ---------- progress ---------- */
+function vProg(){
+ const all=items.filter(i=>i.t==='card'),loc=items.filter(i=>i.t!=='card');
+ const seen=all.filter(i=>stats[i.id]?.n).length,mast=all.filter(i=>(stats[i.id]?.b||0)>=4).length;
+ const tot=items.reduce((a,i)=>{const r=stats[i.id];if(r){a.n+=r.n;a.c+=r.c}return a},{n:0,c:0});
+ const locSeen=loc.filter(i=>stats[i.id]?.n),locAcc=locSeen.reduce((a,i)=>[a[0]+stats[i.id].c,a[1]+stats[i.id].n],[0,0]);
+ const days=new Set(hist.map(h=>{const d=new Date(h.t);return d.toDateString()}));
+ let streak=0;for(let d=new Date();days.has(d.toDateString());d.setDate(d.getDate()-1))streak++;
+ const rows=CH.map(k=>{const p=all.filter(i=>i.ch===k);if(!p.length)return'';const m=p.filter(i=>(stats[i.id]?.b||0)>=4).length;const a=p.reduce((x,i)=>{const r=stats[i.id];if(r){x[0]+=r.c;x[1]+=r.n}return x},[0,0]);
+  return`<div class="chrow"><span>${esc(chName(k))}</span><div class="bar" title="${m} of ${p.length} mastered"><i style="width:${(100*m/p.length).toFixed(1)}%"></i></div><span class="n">${a[1]?Math.round(100*a[0]/a[1])+'%':'–'}</span></div>`}).join('');
+ const weak=items.filter(i=>i.t==='card'&&stats[i.id]?.n>=1&&stats[i.id].c<stats[i.id].n).sort((a,b)=>{const ra=stats[a.id],rb=stats[b.id];return ra.c/ra.n-rb.c/rb.n||rb.n-ra.n}).slice(0,12);
+ const mn={study:'Flashcards',quiz:'Quiz',where:'Where is it?'};
+ return`<div class="stats">
+ <div class="stat"><div class="big">${mast}</div><span>of ${all.length} cards mastered</span></div>
+ <div class="stat"><div class="big">${seen}</div><span>cards seen at least once</span></div>
+ <div class="stat"><div class="big">${tot.n?Math.round(100*tot.c/tot.n)+'%':'–'}</div><span>all answers correct</span></div>
+ <div class="stat"><div class="big">${locAcc[1]?Math.round(100*locAcc[0]/locAcc[1])+'%':'–'}</div><span>manual-map accuracy</span></div>
+ <div class="stat"><div class="big">${streak}</div><span>day study streak</span></div></div>
+ <p class="sub">A card counts as mastered once you've answered it right about four times in a row on the spaced schedule.</p>
+ <h2>By chapter</h2><p class="sub">Bar: cards mastered. Figure: share of answers correct.</p>${rows}
+ <h2>Cards to work on</h2>${weak.length?`<ul class="weak">${weak.map(i=>`<li><b>${esc(i.q)}</b>${esc(i.a)} <span class="ref">OM-A ${esc(i.r)}</span> · ${stats[i.id].c}/${stats[i.id].n} right</li>`).join('')}</ul>`:'<p class="sub">Nothing missed yet.</p>'}
+ <h2>Recent sessions</h2>${hist.length?`<ul class="hist">${hist.slice(0,15).map(h=>`<li>${esc(new Date(h.t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))} · ${esc(mn[h.m]||h.m)} · <b>${h.s} / ${h.n}</b></li>`).join('')}</ul>`:'<p class="sub">No sessions yet. Finish a flashcard set or a quiz round and it appears here.</p>'}
+ <h2>Back up or move progress</h2><p class="sub">Scores are saved on this device only. To move them to another device, copy a backup code here and restore it there; scores from both are merged.</p>
+ <div class="row" style="margin-top:10px"><button class="btn" data-a="bk">Copy backup code</button><button class="btn" data-a="rs">Restore from a code</button></div>
+ <textarea id="bkt" hidden style="width:100%;height:90px;margin-top:10px;font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;background:var(--pan);padding:8px"></textarea>
+ <div id="rst"><button class="danger" data-a="reset">Reset all progress</button></div>`;
+}
+
+/* ---------- render & events ---------- */
+function render(){
+ if(!D)return;
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+ $('#view').innerHTML=view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vWhere():vProg();
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='study')study=null;render();scrollTo(0,0)});
+$('#view').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(view==='study'){const s=study;
+  if(a==='show'){s.show=true}
+  else if(a==='got'||a==='miss'){const ok=a==='got';grade(s.q[s.i],ok);s.done++;if(ok)s.ok++;else s.q.push(s.q[s.i]);s.i++;s.show=false;if(s.i>=s.q.length)logSession('study',s.ok,s.done)}
+  else if(a==='more'){study=null}
+ }
+ const z=view==='quiz'?quiz:view==='where'?where:null;
+ if(z){
+  if(b.dataset.o!=null){const q=z.qs[z.i];if(q.pick!=null)return;
+   if(view==='quiz'){q.pick=q.opts[+b.dataset.o];const ok=q.pick===q.it.a;if(ok)z.ok++;grade(q.it,ok)}
+   else{q.pick=q.opts[+b.dataset.o];const ok=q.pick===q.ans;if(ok)z.ok++;grade(q.it,ok)}}
+  else if(a==='next'){z.i++;if(z.i>=z.qs.length)logSession(view,z.ok,z.qs.length)}
+  else if(a==='again'){if(view==='quiz')quiz=null;else where=null}
+ }
+ if(view==='prog'){
+  if(a==='reset'){$('#rst').innerHTML='<p>Erase all scores on this device? This can\'t be undone.</p><div class="row"><button class="btn" data-a="keep">Keep my progress</button><button class="btn miss" data-a="wipe">Erase everything</button></div>';return}
+  if(a==='keep'){render();return}
+  if(a==='wipe'){stats={};hist=[];persist()}
+  if(a==='bk'){const t=$('#bkt');t.value=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,stats,hist}))));t.hidden=false;t.select();navigator.clipboard.writeText(t.value).then(()=>{b.textContent='Copied ✓'}).catch(()=>{b.textContent='Selected: tap Copy'});return}
+  if(a==='rs'){const t=$('#bkt');if(t.hidden||!t.value.trim()){t.hidden=false;t.value='';t.placeholder='Paste a backup code here, then tap Restore again';t.focus();return}
+   try{const o=JSON.parse(decodeURIComponent(escape(atob(t.value.trim()))));for(const[k,r]of Object.entries(o.stats||{}))if(!stats[k]||(r.l||0)>(stats[k].l||0))stats[k]=r;const m=new Map();[...(o.hist||[]),...hist].forEach(h=>m.set(h.t+'|'+h.m,h));hist=[...m.values()].sort((x,y)=>y.t-x.t).slice(0,300);persist()}catch(e){b.textContent='That code didn\'t work';return}}
+ }
+ render();
+});
+document.addEventListener('keydown',e=>{
+ if(view!=='study'||!study||e.target.closest('input,textarea'))return;
+ if(e.key===' '&&!study.show){e.preventDefault();$('[data-a=show]')?.click()}
+ else if(study.show&&e.key==='1')$('[data-a=miss]')?.click();
+ else if(study.show&&e.key==='2')$('[data-a=got]')?.click();
+});
+
+$('#thb').onclick=()=>{const cur=document.documentElement.dataset.theme||'';const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const v=dark?'light':'dark';document.documentElement.dataset.theme=v;try{localStorage.setItem('oma_theme',v)}catch(e){}};
+function setup(K,why){
+ $('#chips').parentElement.style.display='none';$('#tabs').style.display='none';
+ $('#view').innerHTML=`<div class="card setup"><div class="q">Set up this device</div><p>${why}</p><p>The cards are encrypted so only your devices can read them. Copy this device code and send it to Claude. It's a public key: safe to share, and it can only lock the cards for this device, never unlock them.</p>
+ <textarea id="code" readonly>${esc(FM.code(K))}</textarea><div class="row"><button class="btn pri" id="cp">Copy device code</button></div>
+ <p class="sub">This device: <b>${esc(K.id)}</b>. Do this in the Home Screen app, not in a Safari tab: they keep separate keys. Once it's unlocked, reopen the app with a connection.</p></div>`;
+ $('#cp').onclick=()=>{$('#code').select();navigator.clipboard.writeText(FM.code(K)).then(()=>{$('#cp').textContent='Copied ✓'}).catch(()=>{$('#cp').textContent='Selected: tap Copy'})};
+}
+(async()=>{
+ let K;try{K=await FM.key()}catch(e){$('#view').innerHTML='<p class="empty">This browser can\'t create a secure key. Open the app from the Home Screen in Safari.</p>';return}
+ let box;try{box=await FM.getJ('data.json')}catch(e){box=null}
+ if(!box||!box.keys||!box.keys[K.id]){setup(K,box?'This device isn\'t unlocked yet.':'No cards are on this device yet.');return}
+ try{D=JSON.parse(await FM.open(K,box))}catch(e){setup(K,'This device\'s key doesn\'t match the one that was unlocked.');return}
+ build();chips();render();
+ $('#sync').textContent=D.rev||'';
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
