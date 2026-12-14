@@ -848,13 +848,16 @@ const st=document.createElement('style');st.textContent='#map{-webkit-touch-call
 (function(){
 const SUN={on:lsGet('fm_sun','1')==='1',ev:[],key:''},gsun=document.createElementNS(NS,'g');gsun.setAttribute('id','gsun');gtf.parentNode.insertBefore(gsun,gtf);
 function cruiseFt(){return typeof TF!=='undefined'&&TF.own?TF.own*100:37000}
-function altFt(t){return cruiseFt()*Math.max(0,Math.min(1,t/25,(EMAX-t)/27))}   // simple profile: climb ~25 min, last ~27 min descending
+function gpsFt(){return gOn&&G&&G.alt!=null&&G.alt>300?Math.round(G.alt*3.28084/500)*500:null}   // GPS altitude (ft, to 500 ft) when GPS is on
+function altFt(t){const g=gpsFt(),c=cruiseFt(),dsc=Math.max(0,(EMAX-t)/27);  // simple profile: climb ~25 min, last ~27 min descending
+ if(g!=null&&t>=T)return Math.min(g,Math.max(g,c)*dsc);                         // with GPS: hold the GPS altitude from now on, then descend
+ return c*Math.max(0,Math.min(1,t/25,dsc))}
 function dip(ft){return 0.0293*Math.sqrt(Math.max(0,ft*0.3048))}               // horizon dip in degrees
 function msAt(t){return nowMs()+(t-T)*60000}                                    // planned takeoff, or the clock/GPS time base
 function hz(t){return -0.833-dip(altFt(t))}                                     // sun altitude at sunrise/sunset seen from the aircraft
 const TL=D.prof[D.prof.length-1].t;function atS(t){return at(Math.max(0,Math.min(t,TL)))}
 function sAlt(t){const p=atS(t);return sunAlt(p.la,p.lo,msAt(t))}
-function events(){const key=Math.round((nowMs()-T*60000)/60000)+'|'+cruiseFt();if(key===SUN.key)return SUN.ev;SUN.key=key;const ev=[];
+function events(){const key=Math.round((nowMs()-T*60000)/60000)+'|'+cruiseFt()+'|'+(gpsFt()!=null?gpsFt()+'|'+Math.round(T/5):'');if(key===SUN.key)return SUN.ev;SUN.key=key;const ev=[];
  const LV=[['sun',t=>hz(t)],['civil',()=>-6],['naut',()=>-12]];
  LV.forEach(([k,h])=>{let pv=sAlt(0)-h(0);for(let t=1;t<=TL;t++){const v=sAlt(t)-h(t);if(Math.sign(v)!==Math.sign(pv)&&pv!==0){let a=t-1,b=t;for(let i=0;i<12;i++){const m=(a+b)/2,vm=sAlt(m)-h(m);if(Math.sign(vm)===Math.sign(pv))a=m;else b=m}
    const tt=(a+b)/2,p=atS(tt);ev.push({k,up:v>0,t:tt,la:p.la,lo:p.lo})}pv=v}});
@@ -871,9 +874,9 @@ function sunDraw(){gsun.innerHTML='';if(!SUN.on)return;const k=1/(2*view.s);
  gsun.innerHTML=events().map(e=>{const[x,y]=P(e.la,e.lo);if(e.k==='sun')return `<g transform="translate(${x} ${y})" style="pointer-events:none"><circle r="${6*k}" fill="#ffb300" stroke="#fff" stroke-width="${1.5*k}"/><text x="${9*k}" y="${4*k}" font-size="${11*k}" class="sunl">${e.up?'☀↑ Sunrise':'☀↓ Sunset'} ${zT(e.t)} · EET ${fmt(e.t)}</text></g>`;
   return `<circle cx="${x}" cy="${y}" r="${3*k}" fill="${e.k==='civil'?PC.civil:PC.naut}" stroke="#fff" stroke-width="${k}" style="pointer-events:none"><title>${e.k==='civil'?'Civil':'Nautical'} twilight ${e.up?'begins':'ends'} ${zT(e.t)}</title></circle>`}).join('')}
 function sunRead(){const r=$('#read');if(!r||!r.children[2])return;const e=r.children[2].querySelector('.dn');if(!e)return;
- const c=cur(),gpsAlt=gOn&&G&&G.alt!=null&&G.alt>300?G.alt*3.28084:null,h=-0.833-dip(gpsAlt??altFt(T)),a=sunAlt(c.la,c.lo,nowMs());
+ const c=cur(),h=hz(T),a=sunAlt(c.la,c.lo,nowMs());
  const ph=a>h?'☀ Day':a>-6?'◐ Civil twilight':a>-12?'◐ Nautical twilight':a>-18?'☾ Astro twilight':'☾ Night',nx=events().find(x=>x.k==='sun'&&x.t>T);
- e.textContent=`${ph} at the aircraft · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'sunrise':'sunset'} in ${fmt(nx.t-T)} (${zT(nx.t)})`:''}`}
+ e.textContent=`${ph} at the aircraft${gpsFt()!=null?' (GPS alt '+Math.round(gpsFt()/100)+'00 ft)':''} · sun ${a>=0?'+':''}${a.toFixed(0)}°${nx?` · ${nx.up?'sunrise':'sunset'} in ${fmt(nx.t-T)} (${zT(nx.t)})`:''}`}
 const bt=zbBtn('sunb','SUN','Sunrise and sunset along the route',()=>{SUN.on=!SUN.on;lsSet('fm_sun',SUN.on?'1':'0');bt.classList.toggle('on',SUN.on);SUN.key='';sunBar();sunDraw()});if(bt)bt.classList.toggle('on',SUN.on);
 const s=document.createElement('style');s.textContent='#sunb.on{background:#ffb300;color:#000;border-color:#ffb300}.sunl{font-weight:700;fill:light-dark(#8a5a00,#ffd27a);paint-order:stroke;stroke:var(--sea);stroke-width:3px;vector-effect:non-scaling-stroke}';document.head.appendChild(s);
 var _snA=apply;apply=function(){_snA();sunDraw()};var _snU=update;update=function(){_snU();sunRead();const k=SUN.key;events();if(SUN.key!==k)sunDraw()};

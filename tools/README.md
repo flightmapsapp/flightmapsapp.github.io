@@ -122,5 +122,5 @@ All diversion times in the map (Quickest D/A1/A2 and ETPs via `tTo`, the DIV tab
 
 ## Sunrise and sunset along the route
 - Last section of `live_wx.js`. Sun altitude along the planned track (`at(t)`) at the time base in use (planned takeoff, or CLK/GPS via `nowMs()`), sampled each minute and refined by bisection.
-- Sunrise/sunset as seen from the aircraft: sun at −0.833° minus the horizon dip `0.0293·√h(m)`, with a simple altitude profile (climb ~25 min, cruise at the traffic "your level FL" or FL370, last ~27 min descending). Civil (−6°) and nautical (−12°) twilight also marked.
+- Sunrise/sunset as seen from the aircraft: sun at −0.833° minus the horizon dip `0.0293·√h(m)`, with a simple altitude profile (climb ~25 min, cruise at the traffic "your level FL" or FL370, last ~27 min descending). With GPS on (altitude above ~1,000 ft), the GPS altitude is held from now to the descent instead, so markers, bar and position box all follow it (recomputed every 5 min of EET or 500 ft change). Civil (−6°) and nautical (−12°) twilight also marked.
 - Map: orange sun markers with Z time and EET (small dots for twilight); a day/twilight/night bar under the time slider with a legend; the position box shows the phase, the sun's elevation and the next sunrise/sunset. **SUN** button toggles markers and bar (`fm_sun`).
