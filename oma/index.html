@@ -131,7 +131,7 @@ const OMA=['1','2','3','4','5','6','7','8A','8B','8C','9','10','11','12','13'],F
 const isF=k=>FC.includes(k),refL=it=>(isF(it.ch)?'FCOM ':'OM-A ')+it.r;
 const KEY='oma_progress';
 
-let D=null,items=[],byId={},stats={},hist=[],book='oma',filt={oma:new Set(OMA),fcom:new Set(FC)},filter=filt.oma,view='study';
+let TT={},D=null,items=[],byId={},stats={},hist=[],book='oma',filt={oma:new Set(OMA),fcom:new Set(FC)},filter=filt.oma,view='study';
 const BK=()=>book==='fcom'?FC:OMA,inB=i=>BK().includes(i.ch);
 let study=null,quiz=null,where=null;
 
@@ -143,7 +143,8 @@ function chName(k){if(isF(k))return 'FCOM '+k+' — '+(D.chapters[k]||'');const 
 
 function build(){
  D.cards.forEach(([ch,q,a,r])=>{const h=hash(ch+'|'+q);items.push({id:'c'+h,t:'card',ch,q,a,r});if(!isF(ch))items.push({id:'w'+h,t:'which',ch,q,a,r})});
- D.heads.filter(([c,n])=>n.split('.').length===2).forEach(([c,n,t])=>items.push({id:'h'+n,t:'head',ch:headCh(n),n,title:t}));
+ const top=n=>n.split('.').slice(0,2).join('.');TT={};D.heads.forEach(([c,n,t])=>{if(n.split('.').length===2)TT[n]=t});
+ D.heads.filter(([c,n])=>n.split('.').length>=2&&TT[top(n)]).forEach(([c,n,t])=>items.push({id:'h'+n,t:'head',ch:headCh(n),n,title:t,top:top(n)}));
  items.forEach(i=>byId[i.id]=i);
 }
 const rec=id=>stats[id]||{n:0,c:0,b:0,d:0,l:0};
@@ -227,9 +228,10 @@ function depth(n){return n.split('.').length}
 function newWhere(){
  const heads=pool('head'),which=pool('which');const chosen=[];
  const hp=pickWeighted(heads,14),wp=pickWeighted(which,4);
- hp.slice(0,7).forEach(it=>{const sib=heads.filter(o=>o.ch===it.ch&&o.n!==it.n&&Math.abs(depth(o.n)-depth(it.n))<=1);const pool2=sib.length>=3?sib:heads.filter(o=>o.n!==it.n);
-  chosen.push({it,kind:'topic',prompt:'Which section covers this topic?',stem:it.title,ans:it.n,opts:shuf([it.n,...shuf(pool2).map(o=>o.n).filter(x=>x!==it.n).slice(0,3)])})});
- hp.slice(7,10).forEach(it=>{const sib=heads.filter(o=>o.ch===it.ch&&o.n!==it.n);const pool2=sib.length>=3?sib:heads.filter(o=>o.n!==it.n);
+ const tops=heads.filter(o=>o.n===o.top),hq=pickWeighted(heads,14),tq=pickWeighted(tops,3);const used=new Set();
+ hq.filter(it=>!used.has(it.top)&&used.add(it.top)).slice(0,7).forEach(it=>{const c0=it.top.split('.')[0],sib=[...new Set(tops.filter(o=>o.n.split('.')[0]===c0&&o.n!==it.top).map(o=>o.n))];const pool2=sib.length>=3?sib:[...sib,...shuf(tops.filter(o=>o.n!==it.top&&!sib.includes(o.n)).map(o=>o.n))];
+  chosen.push({it,kind:'topic',prompt:'Which section covers this?',stem:it.title,ans:it.top,opts:shuf([it.top,...shuf(pool2).slice(0,3)])})});
+ tq.forEach(it=>{const sib=tops.filter(o=>o.n.split('.')[0]===it.n.split('.')[0]&&o.n!==it.n);const pool2=sib.length>=3?sib:tops.filter(o=>o.n!==it.n);
   chosen.push({it,kind:'num',prompt:'What does section '+it.n+' cover?',stem:'OM-A '+it.n,ans:it.title,opts:shuf([it.title,...[...new Set(shuf(pool2).map(o=>o.title))].filter(x=>x!==it.title).slice(0,3)])})});
  wp.slice(0,Math.max(0,10-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch&&!isF(k));
   chosen.push({it,kind:'chap',prompt:'Which chapter answers this?',stem:it.q,ans:chName(it.ch),opts:shuf([chName(it.ch),...shuf(nums).slice(0,3).map(chName)]),extra:it.a+' · OM-A '+it.r})});
@@ -248,7 +250,7 @@ function vWhere(){
  return`<div class="card"><div class="meta"><span><b>${esc(q.prompt)}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
  <div class="q">${esc(q.stem)}</div>
  <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o===q.ans?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
- ${q.pick!=null?`<div class="sub">${q.pick===q.ans?'Correct.':'Answer: '+esc(q.ans)+'.'}${q.kind!=='chap'?' <span class="ref">'+esc(q.it.n+' — '+q.it.title)+'</span>':' <span class="ref">'+esc(q.extra)+'</span>'}</div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
+ ${q.pick!=null?`<div class="sub">${q.pick===q.ans?'Correct.':'Answer: '+esc(q.ans)+'.'}${q.kind!=='chap'?' <span class="ref">'+esc(q.it.top+' — '+TT[q.it.top]+(q.it.n!==q.it.top?' (in '+q.it.n+')':''))+'</span>':' <span class="ref">'+esc(q.extra)+'</span>'}</div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
 }
 
 /* ---------- progress ---------- */
@@ -292,7 +294,7 @@ function render(){
  document.querySelectorAll('#book button').forEach(b=>b.setAttribute('aria-current',b.dataset.b===book));
  $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';
  const rv=(D.rev||'').split(' · '),nc=items.filter(i=>i.t==='card'&&inB(i)).length;
- $('#rev').textContent=book==='fcom'?(rv[1]||'A380 FCOM')+' · '+nc+' cards':(rv[0]||'OM-A')+' · '+nc+' cards · '+items.filter(i=>i.t==='head').length+' sections';
+ $('#rev').textContent=book==='fcom'?(rv[1]||'A380 FCOM')+' · '+nc+' cards':(rv[0]||'OM-A')+' · '+nc+' cards · '+Object.keys(TT).length+' sections';
  chips();hero();
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
  $('#view').innerHTML=view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vWhere():vProg();
