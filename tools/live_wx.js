@@ -896,7 +896,8 @@ body.phone #gsat{opacity:.5}
 #lyrp{position:absolute;right:52px;top:10px;z-index:7;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.28);padding:8px 10px;font-size:13px;max-width:calc(100% - 70px);max-height:calc(100% - 20px);overflow:auto;display:none}
 #lyrp.open{display:block}
 #lyrp .lr{display:flex;align-items:center;gap:8px;margin:4px 0}
-#lyrp .lr button{width:52px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-size:11px;font-weight:700;flex:none}
+#lyrp .lr button{width:52px;height:34px;border-radius:7px;border:1px solid var(--line);font-size:11px;font-weight:700;flex:none}
+#lyrp .lr button:not(.on){background:var(--card);color:var(--ink,inherit)}
 #lyrp .legend{position:static;display:flex;border:0;padding:4px 0 0;max-width:none;background:none}
 #lyrp h5{margin:8px 0 2px;font-size:12px;color:var(--mute);font-weight:600}
 body.phone #dpb{font-size:13px;max-width:calc(100% - 64px)}
