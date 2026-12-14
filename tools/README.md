@@ -111,3 +111,8 @@ A separate home-screen app, "Flight Study", at `/oma/` (own icon, manifest, serv
 - Cards are sealed per device like flights, but with the trainer's own device list `oma/devices.json` (codes start `OMKEY1.`; an iOS home-screen app keeps its own key store, so Flight Maps codes don't carry over).
 - `python3 tools/build_oma.py device <OMKEY1.id.key>` adds a device and re-seals `oma/data.json`; `device-remove <id>`, `devices`, `build`.
 - Plaintext cards: `$FM_PLAIN/oma_trainer.json` (private store `plain/`), never in this repo.
+
+## Traffic icons and press-and-hold airspace
+- Traffic is drawn as small top-down aeroplanes (`tfPlane`, rotated to track, coloured as before); own aircraft larger, pink, ringed. Each has an invisible ~16 px tap circle; a tap opens the aircraft nearest the finger (`tfNear`, within 24 px).
+- Press and hold the map (~0.55 s, no drag) or right-click: `#aspop` card with the FIR(s) at that point (all VATSpy outlines `FIRA` + names `FIRN` from `tools/fir_names.json`, injected by `build_app.py`), on-route EET/Z and status from `FIRS`, OM-C rules (`OMCR`, button opens the Rules tab via `window.rlShowFM`) and NOTAMs for that FIR. If a SIGMET covers the point, the card first asks: Airspace details or each SIGMET (opens `sgShow`). The FIR outline is highlighted while the card is open; a tap elsewhere closes it.
+- `fir_names.json` was built from VATSpy.dat `[FIRs]` (first name per boundary, ATC words stripped, India/China sector names mapped to the FIR).

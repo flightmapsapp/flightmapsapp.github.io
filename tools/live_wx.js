@@ -121,10 +121,12 @@ async function tfLoad(){if(!TF.on)return;const b=await tfCfg();if(!b){TF.err='tr
  catch(e){TF.err=navigator.onLine===false?'no connection':'traffic unavailable ('+(e.message||e)+')';if(Date.now()-TF.t>120e3)TF.ac=[]}
  tfDraw();tfBar();tfPop()}
 function tfCol(a){const f=typeof a.alt_baro==='number'?a.alt_baro:0;return f>=29000?'#0b3d91':f>=10000?'#1f7ae0':'#7aa7d9'}
-function tfDraw(){gtf.innerHTML='';if(!TF.on||!TF.ac.length)return;const k=1/(2*view.s),s=7*k;
+const TFPL=[[0,-1],[.07,-.97],[.1,-.86],[.1,-.22],[1,.24],[1,.38],[.1,.16],[.08,.62],[.38,.83],[.38,.93],[0,.85],[-.38,.93],[-.38,.83],[-.08,.62],[-.1,.16],[-1,.38],[-1,.24],[-.1,-.22],[-.1,-.86],[-.07,-.97]];
+function tfPlane(s){return 'M'+TFPL.map(q=>(q[0]*s).toFixed(2)+','+(q[1]*s).toFixed(2)).join('L')+'Z'}
+function tfDraw(){gtf.innerHTML='';if(!TF.on||!TF.ac.length)return;const k=1/(2*view.s),s=11*k,pd=tfPlane(s);
  gtf.innerHTML=TF.ac.map((a,i)=>{if(!tfVis(a))return'';const[x,y]=P(a.lat,a.lon),tr=a.track||a.true_heading||0,f=typeof a.alt_baro==='number'?a.alt_baro:null,vr=a.baro_rate||a.geom_rate||0;
   const fl=f==null?'':'F'+String(Math.round(f/100)).padStart(3,'0')+(vr>500?'↑':vr<-500?'↓':'');const cs=(a.flight||a.r||'').trim();
-  return `<g class="tfc" data-i="${i}" data-hex="${esc(a.hex)}" transform="translate(${x} ${y})"><path d="M0,${-s} L${s*.6},${s*.7} L0,${s*.35} L${-s*.6},${s*.7}Z" transform="rotate(${tr})" fill="${tfColR(a)}" stroke="#fff" stroke-width="${.8*k}"/><text x="${s*1.1}" y="${s*.4}" font-size="${10*k}" class="tft">${esc(cs||a.hex)}</text></g>`}).join('')}
+  return `<g class="tfc" data-i="${i}" data-hex="${esc(a.hex)}" transform="translate(${x} ${y})"><circle class="tfh" r="${16*k}" fill="transparent" style="pointer-events:all"/><path d="${pd}" transform="rotate(${tr})" fill="${tfColR(a)}" stroke="#fff" stroke-width="${.9*k}" stroke-linejoin="round"/><text x="${s*1.15}" y="${s*.35}" font-size="${10*k}" class="tft">${esc(cs||a.hex)}</text></g>`}).join('')}
 function tfBar(){const b=$('#lwbar');if(!b)return;const sp=b.querySelector('span');if(!sp)return;let e=sp.querySelector('.tfl');if(!e){sp.insertAdjacentHTML('beforeend','<br><span class="tfl" style="font-size:13px"></span>');e=sp.querySelector('.tfl')}
  e.innerHTML=TF.on?`<b>Traffic (TFC):</b> ${TF.err?`<span style="color:var(--warn)">${esc(TF.err)}</span>`:`${TF.ac.length} aircraft within 250 NM of ${gOn&&G?'your GPS position':'the planned position'} · ${new Date(TF.t).toISOString().slice(11,19)}Z`} · data: ${TF.src&&TF.src.includes('opensky')?'The OpenSky Network (opensky-network.org)':TF.src==='adsb.fi'?'adsb.fi community feed (personal, non-commercial use)':esc(TF.src||'ADS-B network')}, awareness only`:'<b>Traffic (TFC):</b> off'}
 function tfShow(i){const a=TF.ac[i];if(!a)return;TF.sel=a.hex;tfPop()}
@@ -144,7 +146,8 @@ function tfPop(){let p=$('#tfpop');if(!TF.sel||!TF.on){if(p)p.remove();return}
   const r=g.getBoundingClientRect(),W=w.getBoundingClientRect();let x=r.left-W.left+r.width/2+12,y=r.top-W.top+r.height/2+12;
   if(x+p.offsetWidth>W.width-4)x=Math.max(4,r.left-W.left-p.offsetWidth-8);if(y+p.offsetHeight>W.height-4)y=Math.max(4,r.top-W.top-p.offsetHeight-8);p.style.left=x+'px';p.style.top=y+'px'}
  p.querySelector('#tfx').onclick=e=>{e.preventDefault();TF.sel=null;tfPop()}}
-svg.addEventListener('pointerup',e=>{if(moved)return;const el=document.elementFromPoint(e.clientX,e.clientY);const g=el&&el.closest&&el.closest('.tfc');if(g)tfShow(+g.dataset.i);else if(TF.sel){TF.sel=null;tfPop()}});
+function tfNear(cx,cy){let best=null,bd=24;gtf.querySelectorAll('.tfc').forEach(g=>{const r=g.querySelector('path').getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy);if(d<bd){bd=d;best=g}});return best}
+svg.addEventListener('pointerup',e=>{if(moved)return;const el=document.elementFromPoint(e.clientX,e.clientY);const g0=el&&el.closest&&el.closest('.tfc'),g=g0?(tfNear(e.clientX,e.clientY)||g0):null;if(g)tfShow(+g.dataset.i);else if(TF.sel){TF.sel=null;tfPop()}});
 var _tfA=apply;apply=function(){_tfA();tfDraw();tfPop()};
 (function(){const zb=document.querySelector('.zb');if(!zb)return;const b=document.createElement('button');b.id='tfcb';b.textContent='TFC';b.title='Live traffic (ADS-B, needs a connection)';b.style.cssText='font-size:11px;font-weight:700';zb.insertBefore(b,$('#zf'));
  b.addEventListener('click',()=>{TF.on=!TF.on;b.classList.toggle('on',TF.on);clearInterval(TF.timer);if(TF.on){tfLoad();TF.timer=setInterval(()=>{if(!document.hidden)tfLoad()},10000)}else{tfDraw();tfBar();tfPop()}});
@@ -518,6 +521,7 @@ function rlTick(){if(tab!=='rules')return;const sig=OCC.map(o=>rlSt(o)[0]).join(
 (function(){const tb=document.querySelector('.tabs');if(!tb)return;const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.t='rules';b.textContent='Rules';b.setAttribute('aria-selected','false');tb.appendChild(b);b.addEventListener('click',()=>rlShow())})();
 var _omA=apply;apply=function(){_omA();omDraw()};var _omU=update;update=function(){_omU();omNext();omDp();omDraw();omAlert();rlTick()};
 omDraw();omNext();omDp();
+window.rlShowFM=rlShow;
 })();
 
 // ---- OM-A 8.3.7.1: fuel checks at intervals not exceeding 60 min (reminder when GPS or clock is on) ----
@@ -740,9 +744,9 @@ const OWNREG=(((document.querySelector('header .sub')||{}).textContent||'').matc
 function ownAc(){if(!OWNREG||!TF.on)return null;return TF.ac.find(a=>String(a.r||'').toUpperCase()===OWNREG)||null}
 function ownAge(o){return Math.round((Date.now()-TF.t)/1000+(o.seen_pos||0))}
 var _ownTD=tfDraw;tfDraw=function(){_ownTD();const o=ownAc();ownLine(o);if(!o)return;const g=gtf.querySelector(`.tfc[data-hex="${CSS.escape(o.hex)}"]`);if(!g)return;
- const k=1/(2*view.s),pa=g.querySelector('path'),tx=g.querySelector('text');if(pa){pa.setAttribute('fill','#ff2d92');pa.setAttribute('stroke','#000');pa.setAttribute('stroke-width',1.2*k)}
- if(tx){tx.textContent='YOU ('+OWNREG+')';tx.setAttribute('fill','#c2006b');tx.setAttribute('font-weight','700')}
- g.insertAdjacentHTML('afterbegin',`<circle r="${11*k}" fill="none" stroke="#ff2d92" stroke-width="${1.5*k}" stroke-dasharray="${3*k} ${2*k}"/>`);gtf.appendChild(g)};
+ const k=1/(2*view.s),pa=g.querySelector('path'),tx=g.querySelector('text');if(pa){pa.setAttribute('d',tfPlane(14*k));pa.setAttribute('fill','#ff2d92');pa.setAttribute('stroke','#000');pa.setAttribute('stroke-width',1.2*k)}
+ if(tx){tx.setAttribute('x',16*k);tx.textContent='YOU ('+OWNREG+')';tx.setAttribute('fill','#c2006b');tx.setAttribute('font-weight','700')}
+ g.insertAdjacentHTML('afterbegin',`<circle r="${18*k}" fill="none" stroke="#ff2d92" stroke-width="${1.5*k}" stroke-dasharray="${3*k} ${2*k}"/>`);gtf.appendChild(g)};
 function ownLine(o){const c=$('#tfctl');if(!c)return;let e=c.querySelector('#ownln');
  if(!e){c.insertAdjacentHTML('beforeend','<div id="ownln" style="margin-top:6px"><span id="owntxt"></span> <button id="ownsync" style="min-height:36px;margin-left:6px" hidden>⇄ Sync to my ADS-B position</button><span id="ownmsg" style="display:block;color:var(--mute)"></span></div>');e=c.querySelector('#ownln');e.querySelector('#ownsync').addEventListener('click',ownSync)}
  const t=e.querySelector('#owntxt'),bt=e.querySelector('#ownsync');
@@ -781,3 +785,59 @@ var _catR=renderNear;renderNear=function(){_catR();const p=$('#pane');if(!p)retu
 var _catD=dvShow;dvShow=function(){_catD();const p=$('#pane');if(!p||!NEA.length)return;const c=cur();
  p.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px;color:var(--bad)">EA · aircraft dire emergency only (not adequate, OM-C 12.2.2)</h3>'+NEA.slice(0,3).map(o=>`<div class="dvr" data-c="${o.a.c}"><b>${esc(o.a.c)}</b><span class="tag">EA</span> ${esc(o.a.n)} <span class="nm" style="float:right"><b>${String(Math.round(brg(c.la,c.lo,o.a.la,o.a.lo))).padStart(3,'0')}°T</b> ${Math.round(o.d)} NM</span></div>`).join(''))};
 update();
+
+// ================= Hold the map: which airspace is this? (FIR from the VATSpy outlines, SIGMETs, company rules, NOTAMs) =================
+(function(){if(typeof FIRA==='undefined')return;
+const HOLD=550,gas=document.createElementNS(NS,'g');gas.setAttribute('id','gas');gtf.parentNode.appendChild(gas);
+let FP=null,hold=null,AS=null;
+function firParse(){if(FP)return FP;FP=[];for(const id in FIRA){const rings=String(FIRA[id]).split('M').filter(Boolean).map(r=>r.replace(/Z/g,'').split('L').map(q=>q.trim().split(/\s+/).map(Number)));
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;rings.forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));FP.push({id,rings,b:[x0,y0,x1,y1]})}return FP}
+function pip(x,y,rings){let c=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function firsAt(x,y){return firParse().filter(f=>x>=f.b[0]&&x<=f.b[2]&&y>=f.b[1]&&y<=f.b[3]&&pip(x,y,f.rings)).map(f=>f.id)}
+function sigsAt(x,y){if(typeof SG==='undefined')return[];const t=sgT(T);return SG.filter(s=>pip(x,y,s._r.map(r=>r.map(p=>P(p.lat,p.lon))))).map(s=>({s,on:t>=s.validTimeFrom&&t<=s.validTimeTo})).sort((a,b)=>b.on-a.on)}
+function firName(id){return (FIRN[id]||id)+' FIR'}
+function firRoute(id){const i=FIRS.findIndex(f=>f[0]===id);if(i<0)return null;const t0=FIRS[i][1],t1=(FIRS[i+1]||[0,D.prof[D.prof.length-1].t])[1];
+ return{t0,t1,st:T>=t1?'passed':T>=t0?'in it now':'in '+fmt(t0-T)}}
+function firRules(id){return typeof OMCR==='undefined'?[]:OMCR.filter(r=>(r.firs||[]).includes(id))}
+function firNots(id){return typeof NOT==='undefined'?[]:NOT.filter(n=>String(n.p||'').split(/[^A-Z0-9]+/).includes(id))}
+function dms(v,h){const a=Math.abs(v),d=Math.floor(a),m=Math.round((a-d)*60);return (h==='EW'?String(d+(m===60)).padStart(3,'0'):String(d+(m===60)).padStart(2,'0'))+'°'+String(m%60).padStart(2,'0')+'′'+(v>=0?h[0]:h[1])}
+function sgLine(o){const s=o.s;return `SIGMET ${esc((s.qualifier?s.qualifier+' ':'')+s.hazard)} · ${sgFL(s.base)}–${sgFL(s.top)} · <span style="color:${o.on?'var(--bad)':'var(--mute)'}">${o.on?'valid':'not valid'} at EET ${fmt(T)}</span>`}
+function firCard(id){const r=firRoute(id),ru=firRules(id),nn=firNots(id);
+ return `<div style="margin:2px 0 6px"><b style="font-size:15px">${esc(firName(id))}</b> <span class="k">${esc(id)}</span>
+  <div>${r?`On your route: EET ${fmt(r.t0)}–${fmt(r.t1)} (${zt(r.t0)}–${zt(r.t1)}) · <b>${r.st}</b>`:'<span style="color:var(--mute)">Not on your filed route</span>'}</div>
+  ${ru.map(x=>`<div style="color:#b36b00;font-weight:600">⚠ Company rule: ${esc(x.title)}${x.minFL?' · min FL'+esc(x.minFL):''}${x.mel&&x.mel.length?' · MEL: '+esc(x.mel.join(', ')):''}</div>`).join('')}
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${ru.filter(x=>!x.info).map(x=>`<button class="asb" data-a="rule" data-v="${esc(x.id)}">Company rules ›</button>`).join('')}${nn.length?`<button class="asb" data-a="not" data-v="${esc(id)}">NOTAMs (${nn.length}) ›</button>`:''}</div></div>`}
+function asRender(view){const p=$('#aspop');if(!p||!AS)return;const{firs,sigs,la,lo}=AS;
+ let h=`<a href="#" class="asx" style="float:right;text-decoration:none;font-size:16px;margin-left:8px">✕</a><div class="k" style="font-size:11px">${dms(la,'NS')} ${dms(lo,'EW')} · FIR outlines approximate</div>`;
+ if(sigs.length&&view!=='fir'){
+  h+=`<div style="margin:4px 0 2px"><b style="font-size:15px">${firs.length?esc(firs.map(firName).join(' / ')):'Airspace'}</b></div><div style="margin-bottom:6px">${sigs.length===1?'A SIGMET covers this spot too.':sigs.length+' SIGMETs cover this spot too.'} What would you like to see?</div>
+  <div style="display:flex;flex-direction:column;gap:6px">${firs.length?`<button class="asb" data-a="fir">🗺 Airspace details${firs.length===1?' · '+esc(firs[0]):''}</button>`:''}
+  ${sigs.map(o=>`<button class="asb" data-a="sig" data-v="${o.s._i}" style="text-align:left">⚡ ${sgLine(o)}</button>`).join('')}</div>`}
+ else{h+=firs.length?firs.map(firCard).join('<hr style="border:0;border-top:1px solid var(--line,#ddd);margin:6px 0">'):'<div style="margin:4px 0">No FIR outline here (gap in the outline data).</div>';
+  if(sigs.length)h+=`<a href="#" class="asb" data-a="back" style="display:inline-block;margin-top:4px">‹ Back to the choices</a>`}
+ p.innerHTML=h;asPlace()}
+function asPlace(){const p=$('#aspop'),w=$('#mapw');if(!p||!AS)return;const pt=svg.createSVGPoint();[pt.x,pt.y]=P(AS.la,AS.lo);const s=pt.matrixTransform(gtf.getScreenCTM()),W=w.getBoundingClientRect();
+ let x=s.x-W.left+14,y=s.y-W.top+14;if(x+p.offsetWidth>W.width-4)x=Math.max(4,s.x-W.left-p.offsetWidth-14);if(y+p.offsetHeight>W.height-4)y=Math.max(4,s.y-W.top-p.offsetHeight-14);p.style.left=x+'px';p.style.top=y+'px'}
+function asMark(){gas.innerHTML='';if(!AS)return;const k=1/(2*view.s),[x,y]=P(AS.la,AS.lo);
+ gas.innerHTML=AS.firs.map(f=>`<path d="${FIRA[f]}" fill="#0a84ff" fill-opacity=".06" stroke="#0a84ff" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" style="pointer-events:none"/>`).join('')+`<circle cx="${x}" cy="${y}" r="${7*k}" fill="#0a84ff" stroke="#fff" stroke-width="${2*k}" style="pointer-events:none"/>`}
+function asClose(){AS=null;const p=$('#aspop');if(p)p.remove();gas.innerHTML=''}
+function asOpen(cx,cy){const pt=svg.createSVGPoint();pt.x=cx;pt.y=cy;const m=pt.matrixTransform(gtf.getScreenCTM().inverse()),la=-m.y/10,lo=m.x/(K*10)+L0;
+ if(typeof TF!=='undefined'&&TF.sel){TF.sel=null;tfPop()}
+ AS={la,lo,firs:firsAt(m.x,m.y),sigs:sigsAt(m.x,m.y)};let p=$('#aspop');
+ if(!p){p=document.createElement('div');p.id='aspop';p.style.cssText='position:absolute;z-index:6;background:var(--card,#fff);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.28);padding:9px 11px;font-size:13px;line-height:1.4;max-width:290px;pointer-events:auto';
+  ['pointerdown','pointerup'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation()));
+  p.addEventListener('click',e=>{const b=e.target.closest('.asx,.asb');if(!b)return;e.preventDefault();const a=b.dataset.a,v=b.dataset.v;
+   if(b.classList.contains('asx'))asClose();else if(a==='fir')asRender('fir');else if(a==='back')asRender();
+   else if(a==='sig'){sgShow(+v);asClose()}else if(a==='rule'){if(window.rlShowFM)window.rlShowFM(v,true);asClose()}
+   else if(a==='not'){setTab('notam');const q=$('#q');if(q){q.value=v;renderNot()}const pn=$('#pane');if(innerWidth<=900&&pn)pn.scrollIntoView({behavior:'smooth',block:'start'});asClose()}});
+  $('#mapw').appendChild(p)}
+ asRender();asMark()}
+svg.addEventListener('pointerdown',e=>{clearTimeout(hold&&hold.t);if(e.isPrimary===false){hold=null;return}const x=e.clientX,y=e.clientY;
+ hold={x,y,t:setTimeout(()=>{if(!hold||moved)return;hold=null;moved=true;asOpen(x,y)},HOLD)}});
+svg.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>8){clearTimeout(hold.t);hold=null}});
+['pointerup','pointercancel'].forEach(ev=>svg.addEventListener(ev,e=>{if(hold){clearTimeout(hold.t);hold=null;if(ev==='pointerup'&&AS&&!moved)asClose()}}));
+svg.addEventListener('pointerdown',e=>{if(e.isPrimary===false&&hold){clearTimeout(hold.t);hold=null}},true);
+svg.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType!=='touch'&&!('ontouchstart' in window)){moved=true;asOpen(e.clientX,e.clientY)}});
+var _asA=apply;apply=function(){_asA();if(AS){asMark();asPlace()}};
+const st=document.createElement('style');st.textContent='#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#aspop .asb{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid var(--line,#ccc);background:var(--bg,#f4f6f8);color:inherit;font:inherit;cursor:pointer;text-decoration:none}#aspop .asb:active{background:#0a84ff;color:#fff}';document.head.appendChild(st);
+})();
