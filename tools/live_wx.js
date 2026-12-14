@@ -782,11 +782,13 @@ function catShow(){const r=$('#read');if(!r||!NR||!NR.length)return;const dd=NR.
 var _catU=update;update=function(){_catU();catShow()};
 const CATKEY='<p class="k" style="margin-top:4px">OM-C 12.2.2: <b>D</b> destination · <b>A1</b> fully capable alternate · <b>A2</b> fuel and go (refuel and redispatch, pax on board) · <b>CA</b> critical aerodrome (ETOPS / drift-down / depress; medical not recommended) · <b>EA</b> dire emergency only. D/A1/A2/CA are adequate.</p>';
 function eaRows(n){return NEA.slice(0,n).map(o=>`<div class="row" data-c="${o.a.c}"><span class="dot" style="background:${col[o.a.wx]}"></span><span><b>${esc(o.a.c)}</b><span class="tag">EA</span> ${esc(o.a.n)}<small>Emergency aerodrome · aircraft dire emergency only · ${wtxt[o.a.wx]}</small></span><span class="nm">${Math.round(o.d)} NM</span></div>`).join('')}
-var _catR=renderNear;renderNear=function(){_catR();const p=$('#pane');if(!p)return;const k=p.querySelector('p.k');if(k){k.innerHTML=k.innerHTML.replace(/^Usable fields/,'Adequate fields (D/A1/A2/CA)');k.insertAdjacentHTML('afterend',CATKEY)}
- p.querySelectorAll('.row .tag').forEach(t=>{t.title=catTxt(t.textContent.trim())});
- if(NEA.length)p.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px;color:var(--bad)">Emergency aerodromes (EA) · dire emergency only</h3>'+eaRows(3))};
-var _catD=dvShow;dvShow=function(){_catD();const p=$('#pane');if(!p||!NEA.length)return;const c=cur();
- p.insertAdjacentHTML('beforeend','<h3 style="margin:12px 0 4px;color:var(--bad)">EA · aircraft dire emergency only (not adequate, OM-C 12.2.2)</h3>'+NEA.slice(0,3).map(o=>`<div class="dvr" data-c="${o.a.c}"><b>${esc(o.a.c)}</b><span class="tag">EA</span> ${esc(o.a.n)} <span class="nm" style="float:right"><b>${String(Math.round(brg(c.la,c.lo,o.a.la,o.a.lo))).padStart(3,'0')}°T</b> ${Math.round(o.d)} NM</span></div>`).join(''))};
+function nrAll(){return NR.concat(NEA).sort((x,y)=>x.d-y.d)}   // adequate + EA in distance order (lists only; the boxes stay adequate-only)
+function eaMark(p,sel){p.querySelectorAll(sel).forEach(r=>{const t=r.querySelector('.tag');if(!t||t.textContent.trim()!=='EA')return;r.classList.add('earow');t.style.cssText+=';background:var(--bad);color:#fff;border-color:var(--bad)';
+ if(!r.querySelector('.eanote'))(r.querySelector('small')||r).insertAdjacentHTML(r.querySelector('small')?'afterbegin':'beforeend','<span class="eanote" style="display:block;color:var(--bad);font-weight:600;font-size:12px">EA · dire emergency only (not adequate)</span>')})}
+var _catR=renderNear;renderNear=function(){const sv=NR;NR=nrAll();try{_catR()}finally{NR=sv}const p=$('#pane');if(!p)return;const k=p.querySelector('p.k');if(k){k.innerHTML=k.innerHTML.replace(/^Usable fields/,'All fields incl. EA');k.insertAdjacentHTML('afterend',CATKEY)}
+ p.querySelectorAll('.row .tag').forEach(t=>{t.title=catTxt(t.textContent.trim())});eaMark(p,'.row')};
+var _catD=dvShow;dvShow=function(){const sv=NR;NR=nrAll();try{_catD()}finally{NR=sv}const p=$('#pane');if(p)eaMark(p,'.dvr')};
+(function(){const st=document.createElement('style');st.textContent='.earow{border-left:3px solid var(--bad);padding-left:6px}';document.head.appendChild(st)})();
 update();
 
 // ================= Hold the map: which airspace is this? (FIR from the VATSpy outlines, SIGMETs, company rules, NOTAMs) =================

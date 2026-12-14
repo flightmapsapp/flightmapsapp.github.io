@@ -127,3 +127,6 @@ All diversion times in the map (Quickest D/A1/A2 and ETPs via `tTo`, the DIV tab
 
 ## iPhone layout (screens up to 600 px wide)
 Last section of `live_wx.js` (`isPh()` at the top of the file). Only on narrow screens: map buttons other than +, −, GPS, CLK, DIV and ◎ move into a **☰ Layers** panel (with the field-colour and daylight-bar keys); smaller buttons; map legend hidden; DP box collapsed to one summary line ("DP4 in 2:11 · Quickest DGAA 0:23", ⛑/⚠ markers), tap to expand; position box compact (next FIR / rule FIR lines hidden, tap "▾ more"); when zoomed out (view.s < 2.2) only the next 3 waypoint names and the destination, no FIR entry labels; short sun labels and sun line; satellite at 50 % opacity. Rotating to a wide screen restores the normal layout.
+
+## EA fields in the lists
+The Nearest tab and the DIV tab list every field, EA included, in distance order (`nrAll()` = adequate `NR` + `NEA`), with the DIV time (`divMin`) and the METAR (live, else briefing). EA rows get a red edge, a red EA tag and "EA · dire emergency only (not adequate)". The position boxes and "Nearest adequate" stay adequate-only (D/A1/A2/CA), with the red "EA closer" line.
