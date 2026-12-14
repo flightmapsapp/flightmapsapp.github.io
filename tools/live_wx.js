@@ -903,7 +903,7 @@ body.phone #dpb{font-size:13px;max-width:calc(100% - 64px)}
 body.phone #dpb:not(.exp){font-size:0;padding-top:4px;padding-bottom:4px}
 body.phone #dpb:not(.exp)>*:not(.dpsum){display:none}
 .dpsum{display:none;font-size:13px;cursor:pointer}
-body.phone #dpb .dpsum{display:block}
+body.phone #dpb .dpsum{display:block;pointer-events:auto;padding:4px 0;margin:-4px 0}
 body.phone #dpb.exp .dpsum{margin-bottom:3px}
 body.phone .read div{font-size:12px;padding:6px 7px}
 body.phone .read b{font-size:15px}
@@ -932,7 +932,11 @@ function dpSum(){const b=$('#dpb');if(!b||!isPh()||b.style.display==='none')retu
  const esc_=b.textContent.includes('Escape now')?' · ⛑':'',rule=b.querySelector('[class*="om"],.omb')?' · ⚠':'';
  const txt=[dp,q?`Quickest ${q[1]} ${q[2]}`:''].filter(Boolean).join(' · ')||'Details';
  b.insertAdjacentHTML('afterbegin',`<span class="dpsum"><b>${esc(txt)}</b>${esc_}${rule} <span style="color:var(--mute)">${b.classList.contains('exp')?'▴':'▾'}</span></span>`);
- const sp=b.querySelector('.dpsum');['pointerdown','pointerup'].forEach(ev=>sp.addEventListener(ev,e=>e.stopPropagation()));sp.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();b.classList.toggle('exp');dpSum()})}
+ }
+// The DP box is redrawn every update, so a listener on its line can be lost between touch-down and touch-up: handle taps on the page instead.
+document.addEventListener('pointerup',e=>{if(!isPh())return;const b=e.target.closest&&e.target.closest('#dpb');if(!b)return;
+ if(!b.classList.contains('exp')||e.target.closest('.dpsum')){e.stopPropagation();b.classList.toggle('exp');dpSum()}},true);
+document.addEventListener('click',e=>{if(isPh()&&e.target.closest&&e.target.closest('#dpb .dpsum'))e.stopPropagation()},true);
 // compact position box: tap to show next FIR / rule lines
 const rd=$('#read');if(rd)rd.addEventListener('click',e=>{if(!isPh()||e.target.closest('.omcn,a,button'))return;rd.classList.toggle('exp')});
 // fewer labels when zoomed out on the phone: next 3 waypoints + destination; no FIR entry labels
