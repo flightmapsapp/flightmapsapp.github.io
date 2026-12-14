@@ -82,6 +82,7 @@ main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide p{margin:8px 0}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide li.sub2{margin-left:18px}
 .guide .tw{overflow-x:auto;margin:10px 0}.guide table{border-collapse:collapse;width:100%;font-size:14px}.guide th,.guide td{border:1px solid var(--edge);padding:6px 8px;text-align:left;vertical-align:top}.guide th{background:var(--glass2)}
 :root[data-theme=light] .guide h4.g{color:#c2186b}
+.lenb{display:flex;align-items:center;gap:6px;margin:0 0 12px;font-size:13px;color:var(--mut)}.lenb span{flex:1}.lenb button{border:1px solid var(--edge);background:var(--glass);border-radius:999px;padding:5px 14px;min-height:34px;color:var(--mut);font-size:14px}.lenb button[aria-pressed=true]{color:var(--ink);background:linear-gradient(135deg,rgba(88,200,255,.28),rgba(155,123,255,.3));border-color:transparent}
 .card{position:relative;border:1px solid var(--edge);border-radius:22px;padding:clamp(20px,5vw,34px);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);min-height:300px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
 .card::before{content:"";position:absolute;left:-10%;right:-10%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--vio),var(--pink),transparent);opacity:.9}
 .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);flex-wrap:wrap}
@@ -135,7 +136,8 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i
 const INT=[0,1,2,4,8,16,32];
 const OMA=['1','2','3','4','5','6','7','8A','8B','8C','9','10','11','12','13'],FC=['LIM','SYS','PRO','PER'],CH=[...OMA,...FC];
 const isF=k=>FC.includes(k),refL=it=>(isF(it.ch)?'FCOM ':'OM-A ')+it.r;
-const KEY='oma_progress';
+const KEY='oma_progress';let RN=25;try{RN=+localStorage.getItem('fs_len')||25}catch(e){}
+const lenBar=()=>`<div class="lenb"><span>Questions per round</span>${[10,25,50].map(n=>`<button data-len="${n}" aria-pressed="${n===RN}">${n}</button>`).join('')}</div>`;
 
 let TT={},D=null,items=[],byId={},stats={},hist=[],book='oma',filt={oma:new Set(OMA),fcom:new Set(FC)},filter=filt.oma,view='study';
 const BK=()=>book==='fcom'?FC:OMA,inB=i=>BK().includes(i.ch);
@@ -207,7 +209,7 @@ function pickWeighted(p,n){
  return p.map(i=>{const r=stats[i.id];let w=Math.random();if(!r||!r.n)w+=1;else{if(r.d<=t)w+=1.5;w+=(1-r.c/r.n)*2}return[w,i]}).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
 }
 function newQuiz(){
- const p=pool('card');const qs=pickWeighted(p,10).map(it=>{
+ const p=pool('card');const qs=pickWeighted(p,RN).map(it=>{
   const same=p.filter(o=>o.ch===it.ch&&o.a!==it.a);const others=[...new Set(shuf(same.length>=3?same:items.filter(o=>o.t==='card'&&o.a!==it.a)).map(o=>o.a))].slice(0,3);
   return{it,opts:shuf([it.a,...others]),pick:null};
  });
@@ -218,12 +220,12 @@ function vQuiz(){
  if(!z.qs.length)return`<p class="empty">No cards in the chapters selected.</p>`;
  if(z.i>=z.qs.length){
   const miss=z.qs.filter(q=>q.pick!==q.it.a);
-  return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">${z.ok===z.qs.length?'Perfect round.':'Round complete.'}</div>
+  return lenBar()+`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">${z.ok===z.qs.length?'Perfect round.':'Round complete.'}</div>
   ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.it.q)}</b>${esc(q.it.a)} <span class="ref">${esc(refL(q.it))}</span></li>`).join('')}</ul>`:''}
   <div class="row"><button class="btn pri" data-a="again">New round</button></div></div>`;
  }
  const q=z.qs[z.i],it=q.it;
- return`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
+ return(z.i===0&&q.pick==null?lenBar():'')+`<div class="card"><div class="meta"><span><b>${esc(chName(it.ch))}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
  <div class="q">${esc(it.q)}</div>
  <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!==null?(o===it.a?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!==null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
  ${q.pick!==null?`<div class="sub">${q.pick===it.a?'Correct.':'Not quite.'} <span class="ref">${esc(refL(it))}</span></div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
@@ -233,13 +235,13 @@ function vQuiz(){
 function depth(n){return n.split('.').length}
 function newWhere(){
  const heads=pool('head'),which=pool('which');const chosen=[];
- const hp=pickWeighted(heads,14),wp=pickWeighted(which,4);
- const tops=heads.filter(o=>o.n===o.top),hq=pickWeighted(heads,14),tq=pickWeighted(tops,3);const used=new Set();
- hq.filter(it=>!used.has(it.top)&&used.add(it.top)).slice(0,7).forEach(it=>{const c0=it.top.split('.')[0],sib=[...new Set(tops.filter(o=>o.n.split('.')[0]===c0&&o.n!==it.top).map(o=>o.n))];const pool2=sib.length>=3?sib:[...sib,...shuf(tops.filter(o=>o.n!==it.top&&!sib.includes(o.n)).map(o=>o.n))];
+ const NT=Math.round(RN*.7),NN=Math.round(RN*.15),wp=pickWeighted(which,RN);
+ const tops=heads.filter(o=>o.n===o.top),hq=pickWeighted(heads,NT*4),tq=pickWeighted(tops,NN);const used=new Set();
+ hq.filter(it=>!used.has(it.top)&&used.add(it.top)).slice(0,NT).forEach(it=>{const c0=it.top.split('.')[0],sib=[...new Set(tops.filter(o=>o.n.split('.')[0]===c0&&o.n!==it.top).map(o=>o.n))];const pool2=sib.length>=3?sib:[...sib,...shuf(tops.filter(o=>o.n!==it.top&&!sib.includes(o.n)).map(o=>o.n))];
   chosen.push({it,kind:'topic',prompt:'Which section covers this?',stem:it.title,ans:it.top,opts:shuf([it.top,...shuf(pool2).slice(0,3)])})});
  tq.forEach(it=>{const sib=tops.filter(o=>o.n.split('.')[0]===it.n.split('.')[0]&&o.n!==it.n);const pool2=sib.length>=3?sib:tops.filter(o=>o.n!==it.n);
   chosen.push({it,kind:'num',prompt:'What does section '+it.n+' cover?',stem:'OM-A '+it.n,ans:it.title,opts:shuf([it.title,...[...new Set(shuf(pool2).map(o=>o.title))].filter(x=>x!==it.title).slice(0,3)])})});
- wp.slice(0,Math.max(0,10-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch&&!isF(k));
+ wp.slice(0,Math.max(0,RN-chosen.length)).forEach(it=>{const nums=[...new Set(D.cards.map(c=>c[0]))].filter(k=>k!==it.ch&&!isF(k));
   chosen.push({it,kind:'chap',prompt:'Which chapter answers this?',stem:it.q,ans:chName(it.ch),opts:shuf([chName(it.ch),...shuf(nums).slice(0,3).map(chName)]),extra:it.a+' · OM-A '+it.r})});
  where={qs:shuf(chosen),i:0,ok:0};
 }
@@ -248,12 +250,12 @@ function vWhere(){
  if(!z.qs.length)return`<p class="empty">${[...filter].every(isF)?'Where is it? covers the OM-A only. Pick an OM-A chapter above.':'No sections in the chapters selected.'}</p>`;
  if(z.i>=z.qs.length){
   const miss=z.qs.filter(q=>q.pick!==q.ans);
-  return`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">Manual map round complete.</div>
+  return lenBar()+`<div class="card"><div class="big">${z.ok} / ${z.qs.length}</div><div class="q">Manual map round complete.</div>
   ${miss.length?`<ul class="weak">${miss.map(q=>`<li><b>${esc(q.stem)}</b>${esc(q.ans)}</li>`).join('')}</ul>`:''}
   <div class="row"><button class="btn pri" data-a="again">New round</button></div></div>`;
  }
  const q=z.qs[z.i];
- return`<div class="card"><div class="meta"><span><b>${esc(q.prompt)}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
+ return(z.i===0&&q.pick==null?lenBar():'')+`<div class="card"><div class="meta"><span><b>${esc(q.prompt)}</b></span><span>Question ${z.i+1} of ${z.qs.length} · ${z.ok} right</span></div>
  <div class="q">${esc(q.stem)}</div>
  <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o===q.ans?'right':o===q.pick?'wrong':''):''}" data-o="${k}" ${q.pick!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
  ${q.pick!=null?`<div class="sub">${q.pick===q.ans?'Correct.':'Answer: '+esc(q.ans)+'.'}${q.kind!=='chap'?' <span class="ref">'+esc(q.it.top+' — '+TT[q.it.top]+(q.it.n!==q.it.top?' (in '+q.it.n+')':''))+'</span>':' <span class="ref">'+esc(q.extra)+'</span>'}</div><div class="row"><button class="btn pri" data-a="next">${z.i+1<z.qs.length?'Next question':'See score'}</button></div>`:''}</div>`;
@@ -340,6 +342,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(a==='gpdf'){openPdf();return}
+ if(b.dataset.len){RN=+b.dataset.len;try{localStorage.setItem('fs_len',RN)}catch(e){}if(view==='quiz')quiz=null;else where=null;render();return}
  if(view==='study'){const s=study;
   if(a==='show'){s.show=true}
   else if(a==='got'||a==='miss'){const ok=a==='got';grade(s.q[s.i],ok);s.done++;if(ok)s.ok++;else s.q.push(s.q[s.i]);s.i++;s.show=false;if(s.i>=s.q.length)logSession('study',s.ok,s.done)}
