@@ -588,7 +588,7 @@ document.addEventListener('keydown',e=>{
 $('#thb').onclick=()=>{const cur=document.documentElement.dataset.theme||'';const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const v=dark?'light':'dark';document.documentElement.dataset.theme=v;try{localStorage.setItem('fs_theme',v)}catch(e){}};
 function setup(K,why){
  $('#chips').parentElement.style.display='none';$('#tabs').style.display='none';$('#book').style.display='none';$('#hero').style.display='none';
- $('#view').innerHTML=`<div class="card setup"><div class="q">Set up this device</div><p>${why}</p><p>The cards are encrypted so only your devices can read them. Copy this device code and send it to Claude. It's a public key: safe to share, and it can only lock the cards for this device, never unlock them.</p>
+ $('#view').innerHTML=`<div class="card setup"><div class="q">Set up this device</div><p>${why}</p><p>The cards are encrypted so only your devices can read them. Copy this device code and send it to the admin. It's a public key: safe to share, and it can only lock the cards for this device, never unlock them.</p>
  <textarea id="code" readonly>${esc(FM.code(K))}</textarea><div class="row"><button class="btn pri" id="cp">Copy device code</button></div>
  <p class="sub">This device: <b>${esc(K.id)}</b>. Do this in the Home Screen app, not in a Safari tab: they keep separate keys. Once it's unlocked, reopen the app with a connection.</p></div>`;
  $('#cp').onclick=()=>{$('#code').select();navigator.clipboard.writeText(FM.code(K)).then(()=>{$('#cp').textContent='Copied ✓'}).catch(()=>{$('#cp').textContent='Selected: tap Copy'})};
