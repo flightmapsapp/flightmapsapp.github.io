@@ -8,6 +8,13 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.asymmetric import rsa,padding
 from cryptography.hazmat.primitives import hashes
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);P=os.environ.get('FM_PLAIN','/home/claude/flightmaps_plain')
+# Never build from stale copies (15 Dec 2026): pull this repo and run the private guard, which brings the
+# plaintext flights and scripts up to the newest saved version or stops on a conflict.
+import subprocess as _sp
+if not os.environ.get('FM_NO_GUARD'):
+    _sp.run(['git','-C',R,'pull','-q','--rebase','--autostash','origin','main'],stdout=_sp.DEVNULL,stderr=_sp.DEVNULL)
+    _g=os.environ.get('FM_GUARD','/home/claude/flightmaps-private/guard.sh')
+    if os.path.exists(_g) and _sp.run(['bash',_g]).returncode!=0: sys.exit('build stopped by guard.sh: newer work was saved elsewhere (see above)')
 os.makedirs(P,exist_ok=True);os.makedirs(R+'/f',exist_ok=True)
 b64=lambda b:base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 ub64=lambda s:base64.urlsafe_b64decode(s+'='*(-len(s)%4))

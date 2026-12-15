@@ -12,6 +12,11 @@ from cryptography.hazmat.primitives.asymmetric import rsa,padding
 from cryptography.hazmat.primitives import hashes
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=R+'/oma'
 P=os.environ.get('FM_PLAIN','/home/claude/flightmaps_plain');SRC=P+'/oma_trainer.json'
+import subprocess as _sp   # never build from stale copies: pull and run the private guard first (15 Dec 2026)
+if not os.environ.get('FM_NO_GUARD'):
+    _sp.run(['git','-C',R,'pull','-q','--rebase','--autostash','origin','main'],stdout=_sp.DEVNULL,stderr=_sp.DEVNULL)
+    _g=os.environ.get('FM_GUARD','/home/claude/flightmaps-private/guard.sh')
+    if os.path.exists(_g) and _sp.run(['bash',_g]).returncode!=0: sys.exit('build stopped by guard.sh: newer work was saved elsewhere (see above)')
 b64=lambda b:base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 ub64=lambda s:base64.urlsafe_b64decode(s+'='*(-len(s)%4))
 DV=O+'/devices.json'

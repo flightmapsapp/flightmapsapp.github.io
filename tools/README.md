@@ -133,3 +133,6 @@ The Nearest tab and the DIV tab list every field, EA included, in distance order
 
 ## Zoom safety
 The page itself can't be zoomed: viewport maximum-scale=1 (from `build_app.py`) and `touch-action: pan-x pan-y` on html/body. The map keeps its own pinch (`touch-action: none` on the map). An earlier JS version (blocking iOS gesture events and clearing the pinch tracker) made the map glitchy and was removed. Pinch (15 Dec 2026): a primary pointer-down clears the tracker (a lost touch-up can no longer turn a one-finger swipe into a zoom), a third finger is ignored, and the pinch zooms about the midpoint of the two fingers and pans with them.
+
+## Never build from stale copies (15 Dec 2026)
+`build_app.py` and `build_oma.py` first pull this repo and run the private repo's `guard.sh`. The guard pulls the private repo and brings the plaintext working copies up to the newest saved version. If a file was changed both here and in another chat, it stops the build. `save.sh` runs the same guard before it copies anything back. Set `FM_NO_GUARD=1` only for tests.
