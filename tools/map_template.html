@@ -224,10 +224,12 @@ $('#pane').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)ch
 
 // interaction
 const ptrs=new Map();let start=null,moved=false;
-svg.addEventListener('pointerdown',e=>{touched=true;svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});start={v:{...view},p:[...ptrs.values()].map(p=>({...p}))};moved=false;svg.classList.add('drag')});
+svg.addEventListener('pointerdown',e=>{touched=true;if(e.isPrimary)ptrs.clear();if(ptrs.size>=2&&!ptrs.has(e.pointerId))return;try{svg.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});start={v:{...view},p:[...ptrs.values()].map(p=>({...p}))};moved=false;svg.classList.add('drag')});   // a primary pointer starts a new gesture: drops any lost touch so a swipe can't act as a pinch
 svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const W=svg.clientWidth,k=W/(2*start.v.s)/W;const p=[...ptrs.values()];
  if(p.length===1&&start.p.length===1){const dx=p[0].x-start.p[0].x,dy=p[0].y-start.p[0].y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;view.x=start.v.x-dx*k;view.y=start.v.y-dy*k;follow=false;apply()}
- else if(p.length===2&&start.p.length===2){const d0=Math.hypot(start.p[0].x-start.p[1].x,start.p[0].y-start.p[1].y),d1=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);view.s=Math.min(14,Math.max(.6,start.v.s*d1/d0));moved=true;apply()}});
+ else if(p.length===2&&start.p.length===2){const a=start.p,d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),d1=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(d0<20)return;   // pinch about the fingers: the point under them stays under them
+  const r=svg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m0x=(a[0].x+a[1].x)/2,m0y=(a[0].y+a[1].y)/2,m1x=(p[0].x+p[1].x)/2,m1y=(p[0].y+p[1].y)/2,s0=start.v.s,s1=Math.min(14,Math.max(.6,s0*d1/d0));
+  view.x=start.v.x+(m0x-cx)/(2*s0)-(m1x-cx)/(2*s1);view.y=start.v.y+(m0y-cy)/(2*s0)-(m1y-cy)/(2*s1);view.s=s1;moved=true;follow=false;apply()}});
 const up=e=>{ptrs.delete(e.pointerId);svg.classList.remove('drag');start={v:{...view},p:[...ptrs.values()].map(p=>({...p}))};
  if(!moved&&e.type==='pointerup'){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('pin'))choose(t.dataset.c)}};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
