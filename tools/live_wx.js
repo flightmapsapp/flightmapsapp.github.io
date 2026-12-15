@@ -20,7 +20,7 @@ function lwBar(st){let b=$('#lwbar');if(!b){const ft=document.querySelector('foo
  b.innerHTML=`<span><b>Live weather</b> · ${LW?'issued data '+LW.updated.slice(11,16)+'Z, '+lwAgo()+(LW.via==='relay'?' (direct from NOAA)':''):'none saved yet'}${window.lwChecked?' · last checked '+window.lwChecked:''}${old?' <span style="color:var(--warn)">(old — no connection)</span>':''}${st?' · '+st:''}<br><span style="color:var(--mute);font-size:13px">Latest METAR/TAF (and US D-ATIS) in each field’s view. Verdicts and colours stay as briefed.</span></span><button id="lwr" style="min-height:40px">↻</button>`;
  $('#lwr').onclick=()=>lwLoad(true)}
 async function lwLoad(manual){lwBar('updating…');let got=null;
- let net=false;for(const u of ['https://raw.githubusercontent.com/smoothtoad89/smoothtoad89.github.io/wx/latest.json','wx/latest.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});net=true;if(r.ok){const j=await r.json();if(j&&j.updated&&(!got||j.updated>got.updated))got=j}}catch(e){}}
+ let net=false;for(const u of ['https://raw.githubusercontent.com/flightmapsapp/flightmapsapp.github.io/wx/latest.json','wx/latest.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});net=true;if(r.ok){const j=await r.json();if(j&&j.updated&&(!got||j.updated>got.updated))got=j}}catch(e){}}
  if(got){try{(await caches.open(LWC)).put('wx/latest.json',new Response(JSON.stringify(got),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
  try{got=await lwRelay(got)}catch(e){}
  window.lwChecked=new Date().toISOString().slice(11,19)+'Z';
@@ -79,7 +79,7 @@ var _sgL=lwLoad;lwLoad=async function(m){await _sgL(m);sgBuild();const n=SG.filt
 sgBuild();
 // ---- Satellite IR layer (cold cloud tops), from wx branch sat.png ----
 var SAT={on:true,url:null},gsat=document.createElementNS(NS,'g');gsat.setAttribute('id','gsat');gg.parentNode.insertBefore(gsat,gg.nextSibling);
-const SATURL='https://raw.githubusercontent.com/smoothtoad89/smoothtoad89.github.io/wx/sat.png';
+const SATURL='https://raw.githubusercontent.com/flightmapsapp/flightmapsapp.github.io/wx/sat.png';
 async function satLoad(){if(!LW||!LW.sat)return;let blob=null;const c=await caches.open(LWC).catch(()=>null);
  try{const r=await fetch(SATURL+'?t='+encodeURIComponent(LW.sat.fetched),{cache:'no-store'});if(r.ok){blob=await r.blob();if(c)c.put('wx/sat.png',new Response(blob));try{localStorage.setItem('fm_sat_meta',JSON.stringify(LW.sat))}catch(e){}}}catch(e){}
  if(!blob&&c){const m=await c.match('wx/sat.png');if(m)blob=await m.blob()}

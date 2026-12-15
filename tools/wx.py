@@ -2,7 +2,7 @@
 Public data only; nothing here identifies a flight."""
 import sys,os,io,gzip,csv,json,time,urllib.request,xml.etree.ElementTree as ET,datetime
 out=sys.argv[1];os.makedirs(out,exist_ok=True)
-UA={'User-Agent':'FlightMaps/1.0 (personal flight briefing app; github.com/smoothtoad89)'}
+UA={'User-Agent':'FlightMaps/1.0 (personal flight briefing app; github.com/flightmapsapp)'}
 def get(u,tries=3):
     for i in range(tries):
         try:

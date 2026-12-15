@@ -1,7 +1,7 @@
 // Flight Maps relay on Vercel: live traffic (adsb.fi, then OpenSky if OS_ID/OS_SECRET are set)
 // and on-demand live weather (NOAA aviationweather.gov). Only answers the Flight Maps site.
-const ORIGIN = 'https://smoothtoad89.github.io';
-const UA = { 'User-Agent': 'FlightMaps personal non-commercial app (github.com/smoothtoad89)' };
+const ORIGINS = ['https://flightmapsapp.github.io', 'https://smoothtoad89.github.io'];
+const UA = { 'User-Agent': 'FlightMaps personal non-commercial app (github.com/flightmapsapp)' };
 let TOK = null, EXP = 0;
 
 async function osToken() {
@@ -153,7 +153,7 @@ async function sat(q, res) {
 }
 
 module.exports = async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', ORIGIN);
+  res.setHeader('Access-Control-Allow-Origin', ORIGINS.includes(req.headers.origin) ? req.headers.origin : ORIGINS[0]); res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Expose-Headers', 'X-Source');
   res.setHeader('Vary', 'Origin');
