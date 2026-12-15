@@ -652,8 +652,10 @@ function setup(K,why){
 (async()=>{
  let K;try{K=await FM.key()}catch(e){$('#view').innerHTML='<p class="empty">This browser can\'t create a secure key. Open the app from the Home Screen in Safari.</p>';return}
  let box;try{box=await FM.getJ('data.json')}catch(e){box=null}
+ if(box&&box.keys&&!box.keys[K.id]){try{const b2=await FM.getJ('d/'+K.id+'.json');if(b2&&b2.keys&&b2.keys[K.id])box=b2}catch(e){}}
  if(!box||!box.keys||!box.keys[K.id]){setup(K,box?'This device isn\'t unlocked yet.':'No cards are on this device yet.');return}
  try{D=JSON.parse(await FM.open(K,box))}catch(e){setup(K,'This device\'s key doesn\'t match the one that was unlocked.');return}
+ const BKS=D.books||['oma','fcom','mel','iv'];document.querySelectorAll('#book button').forEach(x=>{if(!BKS.includes(x.dataset.b))x.remove()});if(!BKS.includes(book)){book=BKS[0];filter=filt[book]||filt.oma}
  build();chips();render();
 
 })();
