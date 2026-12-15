@@ -87,7 +87,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
   <div class="hs"><div><b id="hd">0</b><span id="hdl">due today</span></div><div><b id="hm">0</b><span id="hml">cards seen</span></div><div><b id="hs">0</b><span id="hsl">day streak</span></div><span id="rev"></span></div>
  </div>
  <hr class="route">
- <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button><button data-b="iv">Interview</button></nav>
+ <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button><button data-b="mel">MEL</button><button data-b="iv">Interview</button></nav>
  <nav id="tabs">
   <button data-v="sys">Systems</button>
   <button data-v="guide">Guide</button>
@@ -105,6 +105,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 .ivr{display:block;width:100%;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px;color:var(--ink)}.ivh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}.ivh b{color:var(--rose)}.ivs{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--ink)}
 .ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.sctimer{display:flex;align-items:baseline;gap:12px;margin:2px 0 4px}#sctime{font:600 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan)}#sctime.over{color:var(--rose)}#scq{font-size:13px;color:var(--mut)}
 .ivans{border-left:3px solid var(--edge);padding:2px 0 2px 12px;margin:8px 0}.ivans.tr{border-color:var(--cyan)}.ivans.tm{border-color:#9b7bff}.ivans.tn,.ivans.th{border-color:var(--mut)}.ivl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}.ivans.tr .ivl{color:var(--cyan)}.ivans.tm .ivl{color:#9b7bff}.ivans p{margin:4px 0}
+.mvar{border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}.mvh{font-size:15px}.mnums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:6px 0}.mnums b{color:var(--ink)}.mtag{border:1px solid var(--edge);border-radius:8px;padding:0 6px;font-size:12.5px;color:var(--ink)}.mtag.o{border-color:var(--cyan);color:var(--cyan)}.mtag.m{border-color:#9b7bff;color:#9b7bff}.mhead{margin:6px 0;font-size:15.5px}.mcond{margin:4px 0 6px;padding-left:22px;font-size:15px;line-height:1.45}.mcond li{margin:3px 0}.mop{margin-top:8px;border:1px solid var(--edge);border-radius:12px;padding:8px 10px}.mop summary{cursor:pointer;font-size:14.5px;color:var(--cyan)}
 .ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
@@ -183,7 +184,7 @@ let TT={},D=null,items=[],byId={},stats={},hist=[],book='oma',filt={oma:new Set(
 const BK=()=>book==='fcom'?FC:OMA,inB=i=>BK().includes(i.ch);
 let study=null,quiz=null,where=null;
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filt){filt.oma=new Set(s.filt.oma.filter(c=>OMA.includes(c)));filt.fcom=new Set(s.filt.fcom.filter(c=>FC.includes(c)))}else if(s.filter){filt.oma=new Set(s.filter.filter(c=>OMA.includes(c)))}if(s.book==='fcom'||s.book==='iv')book=s.book}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filt){filt.oma=new Set(s.filt.oma.filter(c=>OMA.includes(c)));filt.fcom=new Set(s.filt.fcom.filter(c=>FC.includes(c)))}else if(s.filter){filt.oma=new Set(s.filter.filter(c=>OMA.includes(c)))}if(['fcom','iv','mel'].includes(s.book))book=s.book}}catch(e){}
 if(!filt.oma.size)filt.oma=new Set(OMA);if(!filt.fcom.size)filt.fcom=new Set(FC);filter=filt[book]||filt.oma;
 
 function headCh(n){const p=n.split('.');if(p[0]!=='8')return p[0];const s=+p[1];return s<=1?'8A':s<=3?'8B':'8C'}
@@ -523,9 +524,61 @@ function scClick(b){
 }
 try{SCQS=+localStorage.getItem('fs_scqs')||120}catch(e){}
 
+
+/* ---------- MEL lookup and practice ---------- */
+let mlTab='find',mlQ='',mlCh='all',mlOpen=null,mlLim=50,mlPr=null,mlTm=0,mlFlag='all';
+const ML=()=>D.mel||{items:[],ch:{}};
+const mlById=id=>ML().items.find(i=>i.id===id);
+const mlId=i=>'mel:'+i.id;
+function mlFilt(){const s=mlQ.trim().toLowerCase();return ML().items.filter(i=>(mlCh==='all'||i.ch===mlCh)&&(mlFlag==='all'||(mlFlag==='o'?i.vars.some(v=>v.o):mlFlag==='m'?i.vars.some(v=>v.m):mlFlag==='a'?i.vars.some(v=>v.cat==='A'):i.vars.some(v=>(v.kp||[]).some(k=>/%/.test(k)))))&&(!s||(i.id+' '+i.t+' '+i.vars.map(v=>v.v+' '+v.vt+' '+v.head+' '+v.c.join(' ')+' '+(v.kp||[]).join(' ')).join(' ')).toLowerCase().includes(s)))}
+function mlBar(){const C=ML().ch;
+ return `<div class="seg">${[['find','Look up'],['prac','Practice']].map(([k,l])=>`<button data-mlt="${k}" aria-pressed="${mlTab===k}">${l}</button>`).join('')}</div>
+ <div class="ivf"><select data-mls="ch"><option value="all">All chapters</option>${Object.entries(C).map(([k,n])=>`<option value="${k}"${mlCh===k?' selected':''}>${k} ${esc(n)}</option>`).join('')}</select>
+ <select data-mls="fl">${[['all','All items'],['o','With (O) procedure'],['m','With (M) procedure'],['a','Category A'],['f','Fuel penalty']].map(([v,l])=>`<option value="${v}"${mlFlag===v?' selected':''}>${l}</option>`).join('')}</select>
+ ${mlTab==='find'?`<input type="search" data-mls="q" placeholder="Search: number, system, words…" value="${esc(mlQ)}">`:''}</div>`}
+function mlVar(v,full){
+ const fl=[v.o?'<span class="mtag o">(O)</span>':'',v.m?'<span class="mtag m">(M)</span>':'',v.pl?'<span class="mtag">Placard</span>':''].join('');
+ return `<div class="mvar"><div class="mvh"><b>${esc(v.v)}</b>${v.vt?` · ${esc(v.vt)}`:''}${v.msn?`<span class="sub"> · MSN ${esc(v.msn)}</span>`:''}</div>
+ <div class="mnums"><span>Cat <b>${esc(v.cat)}</b></span><span>Installed <b>${esc(v.ins)}</b></span><span>Required <b>${esc(v.req)}</b></span>${fl}</div>
+ <p class="mhead">${esc(v.head)}</p>${v.c.length?`<ol class="mcond">${v.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:''}
+ ${v.lim&&v.lim.length?`<p class="sub">Limit: ${esc(v.lim.join(' · '))}</p>`:''}
+ ${v.kp&&v.kp.length?`<div class="ivans tm"><div class="ivl">Key points from the (O) procedure</div>${v.kp.map(k=>`<p>${esc(k)}</p>`).join('')}</div>`:''}
+ ${full&&v.op?v.op.map(b=>`<details class="mop"><summary>(O) procedure${b.msn?' · MSN '+esc(b.msn):''}</summary><div class="ivt" style="font-size:14.5px">${esc(b.t)}</div></details>`).join(''):''}</div>`}
+function mlItem(i){const tg=[...new Set(i.vars.flatMap(v=>v.tags))];
+ return `<div class="row" style="margin:0 0 12px"><button class="btn" data-mlo="">‹ Back</button></div><div class="card" style="min-height:0"><div class="meta"><span><b>${esc(i.id)}</b></span><span>${esc(ML().ch[i.ch]||'')}</span></div><div class="q" style="font-size:22px">${esc(i.t)}</div>
+ ${tg.length?`<p class="sub" style="margin:0">Affects: ${esc(tg.join(', '))}</p>`:''}${i.vars.map(v=>mlVar(v,1)).join('')}
+ <p class="sub" style="font-size:12.5px;margin-top:10px">${esc(ML().rev)}. Laid out from your downloaded MEL pages; the MEL in Vistair is the authority.</p></div>`}
+function mlFind(){if(mlOpen){const i=mlById(mlOpen);if(i)return mlItem(i)}
+ const L=mlFilt();
+ return `<div class="sub" style="margin:0 0 8px">${L.length} items${L.length>mlLim?' · showing '+mlLim:''}</div>`+L.slice(0,mlLim).map(i=>{const v=i.vars[0];const o=i.vars.some(x=>x.o),m=i.vars.some(x=>x.m);return `<button class="ivr" data-mlo="${i.id}"><span class="ivh"><b>${esc(i.id)}</b><span>Cat ${[...new Set(i.vars.map(x=>x.cat))].join('/')} · ${esc(v.ins)}/${esc(v.req)}${o?' · (O)':''}${m?' · (M)':''}</span></span><span class="ivs">${esc(i.t)}</span></button>`}).join('')+(L.length>mlLim?`<div class="row"><button class="btn" data-a="mlmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No items match.</p>')}
+function mlNew(){const L=shuf(mlFilt().filter(i=>i.vars.some(v=>v.o||v.m||v.c.length)));const t=today();L.sort((a,b)=>{const x=stats[mlId(a)],y=stats[mlId(b)];return ((x?(x.d<=t?1:2):0)-(y?(y.d<=t?1:2):0))});mlPr={q:L.slice(0,RN),i:0,show:false,ok:0,done:0}}
+function mlPrac(){if(!mlPr)mlNew();const p=mlPr;if(!p.q.length)return '<p class="empty">No items match these filters.</p>';
+ if(p.i>=p.q.length)return `<div class="card"><div class="big">${p.ok}/${p.done}</div><p class="sub">known well this round</p><div class="row"><button class="btn pri" data-a="mlagain">Another round</button></div></div>`;
+ const i=p.q[p.i];
+ return lenBar()+`<div class="card"><div class="meta"><span><b>${esc(ML().ch[i.ch]||'')}</b></span><span>${p.i+1} / ${p.q.length}</span></div><div class="q" style="font-size:clamp(21px,4.6vw,28px)">The engineer says: ${esc(i.id)} ${esc(i.t)}. Can you go, and what does it mean for the flight?</div>
+ ${p.show?`<div class="a" style="font-size:16px">${i.vars.map(v=>mlVar(v,0)).join('')}</div><div class="row"><button class="btn miss" data-a="mlmiss">Need work</button><button class="btn good" data-a="mlgot">I knew that</button></div>`:`<p class="sub">Think it through: category, how many required, the conditions, the (O) and (M), and what changes for fuel, performance and the route.</p><div class="row"><button class="btn pri" data-a="mlshow">Show the MEL</button></div>`}</div>`}
+function vMel(){if(!ML().items.length)return '<p class="empty">No MEL loaded.</p>';return mlBar()+(mlTab==='prac'?mlPrac():mlFind())}
+function mlClick(b){
+ if(b.dataset.mlt){mlTab=b.dataset.mlt;mlOpen=null;mlPr=null;return 1}
+ if(b.dataset.mlo!=null){mlOpen=b.dataset.mlo||null;return 1}
+ if(b.dataset.len){RN=+b.dataset.len;try{localStorage.setItem('fs_len',RN)}catch(e){}mlPr=null;return 1}
+ const a=b.dataset.a;if(!a)return 0;
+ if(a==='mlmore'){mlLim+=50;return 1}
+ if(a==='mlagain'){mlPr=null;return 1}
+ if(a==='mlshow'){mlPr.show=true;return 1}
+ if(a==='mlgot'||a==='mlmiss'){const i=mlPr.q[mlPr.i],ok=a==='mlgot',id=mlId(i),r=stats[id]||{b:0,n:0,c:0};r.n++;if(ok){r.c++;r.b=Math.min(r.b+1,6)}else r.b=0;r.d=today()+INT[r.b];stats[id]=r;mlPr.done++;if(ok)mlPr.ok++;mlPr.i++;mlPr.show=false;if(mlPr.i>=mlPr.q.length)logSession('mel',mlPr.ok,mlPr.done);persist();return 1}
+ return 0}
+$('#view').addEventListener('change',e=>{const s=e.target.dataset.mls;if(!s||s==='q')return;if(s==='ch')mlCh=e.target.value;else if(s==='fl')mlFlag=e.target.value;mlPr=null;mlLim=50;mlOpen=null;render()});
+$('#view').addEventListener('input',e=>{if(e.target.dataset.mls!=='q')return;mlQ=e.target.value;mlLim=50;clearTimeout(mlTm);const pos=e.target.selectionStart;mlTm=setTimeout(()=>{render();const i=$('input[data-mls=q]');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)});
+function mlHero(){const M=ML(),n=M.items.length,seen=M.items.filter(i=>stats[mlId(i)]).length,good=M.items.filter(i=>(stats[mlId(i)]?.b||0)>=2).length,pc=n?good/n:0;
+ $('#ring').style.setProperty('--p',(pc*100).toFixed(1));$('#rp').textContent=Math.round(pc*100)+'%';$('#ring small').textContent='known';
+ $('#hd').textContent=n;$('#hm').textContent=seen;$('#hs').textContent=M.items.reduce((s,i)=>s+i.vars.length,0);
+ $('#hdl').textContent='items';$('#hml').textContent='practised';$('#hsl').textContent='entries';$('#rev').textContent=M.rev}
+
 /* ---------- render & events ---------- */
 function hero(){
  if(book==='iv'){ivHero();return}
+ if(book==='mel'){mlHero();return}
  $('#hdl').textContent='due today';$('#hml').textContent='cards seen';$('#hsl').textContent='day streak';$('#ring small').textContent='mastered';
  const p=items.filter(i=>i.t==='card'&&inB(i)),m=p.filter(i=>(stats[i.id]?.b||0)>=4).length,t=today();
  const due=p.filter(i=>{const r=stats[i.id];return r&&r.n&&r.d<=t}).length;
@@ -539,8 +592,8 @@ function render(){
  $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';$('#tabs button[data-v=guide]').style.display=book==='fcom'||!D.guide?'none':'';$('#tabs button[data-v=sys]').style.display=book==='fcom'&&D.systems?'':'none';
  const rv=(D.rev||'').split(' · '),nc=items.filter(i=>i.t==='card'&&inB(i)).length;
  $('#rev').textContent=book==='fcom'?(rv[1]||'A380 FCOM')+' · '+nc+' cards':(rv[0]||'OM-A')+' · '+nc+' cards · '+Object.keys(TT).length+' sections';
- const iv=book==='iv';$('#tabs').style.display=iv?'none':'';$('.chipw').style.display=iv?'none':'';
- if(iv){hero();$('#view').innerHTML=vIv();return}
+ const iv=book==='iv'||book==='mel';$('#tabs').style.display=iv?'none':'';$('.chipw').style.display=iv?'none':'';
+ if(iv){hero();$('#view').innerHTML=book==='mel'?vMel():vIv();return}
  chips();hero();
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
  $('#view').innerHTML=(sysF&&(view==='study'||view==='quiz')?sysBanner():'')+(view==='sys'?vSys():view==='guide'?vGuide():view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vLoc():vProg());
@@ -549,6 +602,7 @@ $('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='study')study=null;if(view==='sys'){sysOpen=null}render();scrollTo(0,0)});
 $('#view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(book==='mel'){if(mlClick(b)){render();if(b.dataset.mlo!=null||b.dataset.mlt)scrollTo(0,0)}return}
  if(book==='iv'){if(ivClick(b)){render();if(b.dataset.ivr!=null||b.dataset.ivt)scrollTo(0,0)}return}
  if(a==='gpdf'){openPdf();return}
  if(b.dataset.loc){loc=b.dataset.loc;if(loc==='cards')secStudy=null;render();scrollTo(0,0);return}
