@@ -103,7 +103,8 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 .ivq{border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px}.ivq summary{cursor:pointer;font-size:16px;line-height:1.4;list-style:none}.ivq summary::-webkit-details-marker{display:none}.ivn{font-size:12.5px;color:var(--cyan);font-weight:600}
 .ivb{margin-top:10px;font-size:15px;line-height:1.5}.ivb p{margin:6px 0}.ivb .btn{flex:none;width:100%;min-height:44px;margin-top:6px}
 .ivr{display:block;width:100%;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px;color:var(--ink)}.ivh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}.ivh b{color:var(--rose)}.ivs{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--ink)}
-.ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
+.ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.sctimer{display:flex;align-items:baseline;gap:12px;margin:2px 0 4px}#sctime{font:600 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan)}#sctime.over{color:var(--rose)}#scq{font-size:13px;color:var(--mut)}
+.ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
 .guide p{margin:8px 0}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide li.sub2{margin-left:18px}
@@ -418,13 +419,13 @@ const fdate=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${'Jan Feb Mar Apr Ma
 function ivBar(){
  const V=IVS();
  const sel=(id,cur,opts)=>`<select data-ivs="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
- return `<div class="seg">${[['qs','Questions'],['prac','Practice'],['reps','Reports']].map(([k,l])=>`<button data-ivt="${k}" aria-pressed="${ivTab===k}">${l}</button>`).join('')}</div>`+
- (`<div class="ivf">${ivTab!=='reps'?sel('cat',ivCat,[['all','All topics'],...V.cats.map(([c,n])=>[c,n])]):''}${sel('fl',ivFleet,[['all','All fleets'],['A380','A380 reports'],['A350','A350 reports']])}${ivTab!=='prac'?`<input type="search" data-ivs="q" placeholder="Search…" value="${esc(ivQ)}">`:''}</div>`);
+ return `<div class="seg">${[['scen','Scenario'],['qs','Questions'],['prac','Practice'],['reps','Reports']].map(([k,l])=>`<button data-ivt="${k}" aria-pressed="${ivTab===k}">${l}</button>`).join('')}</div>`+
+ (ivTab==='scen'&&sc?'':`<div class="ivf">${ivTab!=='reps'&&ivTab!=='scen'?sel('cat',ivCat,[['all','All topics'],...V.cats.map(([c,n])=>[c,n])]):''}${sel('fl',ivFleet,[['all','All fleets'],['A380','A380 reports'],['A350','A350 reports']])}${ivTab!=='prac'&&ivTab!=='scen'?`<input type="search" data-ivs="q" placeholder="Search…" value="${esc(ivQ)}">`:''}</div>`);
 }
 function vIv(){
  const V=IVS();if(!V.qs.length)return '<p class="empty">No interview feedback loaded.</p>';
  const note=`<p class="ivnote">From the Command Interview Feedback topic of the Telegram group, ${V.reps.length} reports, ${fdate(V.reps[V.reps.length-1].d)} to ${fdate(V.reps[0].d)}. These are colleagues' recollections, not model answers: check every answer in the manuals.</p>`;
- return ivBar()+(ivTab==='reps'?ivReps():ivTab==='prac'?ivPrac():ivQs())+note;
+ return ivBar()+(ivTab==='scen'?ivScen():ivTab==='reps'?ivReps():ivTab==='prac'?ivPrac():ivQs())+note;
 }
 function ivQs(){
  const L=ivFilt(),cn=Object.fromEntries(IVS().cats);
@@ -450,6 +451,7 @@ function ivReps(){
  return `<div class="sub" style="margin:0 0 8px">${L.length} reports · newest first</div>`+L.map(r=>`<button class="ivr" data-ivr="${r.id}"><span class="ivh"><b>${fdate(r.d)}</b><span>${r.fl||''}</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,170))}…</span></button>`).join('')+(L.length?'':'<p class="empty">No reports match.</p>');
 }
 function ivClick(b){
+ if(scClick(b))return 1;
  if(b.dataset.ivt){ivTab=b.dataset.ivt;ivOpen=null;ivLim=60;if(ivTab==='prac')ivPr=null;return 1}
  if(b.dataset.ivr!=null){ivOpen=b.dataset.ivr?+b.dataset.ivr:null;if(ivOpen)ivTab='reps';return 1}
  if(b.dataset.len){RN=+b.dataset.len;try{localStorage.setItem('fs_len',RN)}catch(e){}ivPr=null;return 1}
@@ -466,6 +468,58 @@ function ivHero(){const V=IVS(),seen=V.qs.filter(q=>ivSt(q)),good=V.qs.filter(q=
  $('#ring').style.setProperty('--p',(pc*100).toFixed(1));$('#rp').textContent=Math.round(pc*100)+'%';
  $('#hd').textContent=V.qs.length;$('#hm').textContent=seen.length;$('#hs').textContent=V.reps.length;$('#hdl').textContent='questions';$('#hml').textContent='practised';$('#hsl').textContent='reports';$('#ring small').textContent='answered well';
  $('#rev').textContent='Command interview feedback · Telegram group · to '+fdate(V.reps[0].d)}
+
+
+/* ---------- Scenario mode: a timed interview day ---------- */
+let sc=null,scTm=0;
+const SCSTAGES=[['HR panel','Before the scenario',['hr'],2],['Hotel pickup','STD −2:30',['ftl'],1],['Flight planning','STD −1:30',['fuel','wx'],2],['At the aircraft','STD −0:50',['tech','cabin'],2],['Pushback and taxi','STD −0:05',['ground'],1],['Airborne','Cruise',['flight','cabin','wx'],2],['Arrival','Top of descent',['appr','wx'],1],['After landing','On blocks',['report'],1]];
+function scBuild(kind,rid){
+ const V=IVS(),fl=q=>ivFleet==='all'||ivRep(q.r)?.fl===ivFleet,used=new Set(),items=[];
+ if(kind==='real'){const r=ivRep(rid);V.qs.filter(q=>q.r===rid).sort((a,b)=>a.o-b.o).forEach((q,i)=>items.push({st:'Question '+(i+1),clk:'',q}));return {kind,rid,title:'Replay: '+fdate(r.d)+(r.fl?' · '+r.fl:''),items,i:0,show:false,ok:0,t0:Date.now(),qt:Date.now()}}
+ const isRep=q=>/report|asr|psr|file|paperwork|debrief/i.test(q.q);
+ for(const [st,clk,cats,n] of SCSTAGES){
+  const pool=shuf(V.qs.filter(q=>fl(q)&&!used.has(q.q)&&(cats[0]==='report'?isRep(q):cats.includes(q.c)&&!(st!=='After landing'&&isRep(q)))));
+  pool.slice(0,n).forEach(q=>{used.add(q.q);items.push({st,clk,q})})}
+ return {kind,title:'Mixed interview day',items,i:0,show:false,ok:0,t0:Date.now(),qt:Date.now()}
+}
+const mmss=s=>(s<0?'−':'')+Math.floor(Math.abs(s)/60)+':'+String(Math.floor(Math.abs(s)%60)).padStart(2,'0');
+function scTick(){const e=$('#sctime'),f=$('#scq');if(!sc||!e){clearInterval(scTm);scTm=0;return}
+ const q=(Date.now()-sc.qt)/1000,left=SCQS-q;e.textContent=mmss(left);e.classList.toggle('over',left<0);if(f)f.textContent='Total '+mmss((Date.now()-sc.t0)/1000)}
+let SCQS=120;
+function ivScen(){
+ if(!sc){const V=IVS(),cnt={};V.qs.forEach(q=>cnt[q.r]=(cnt[q.r]||0)+1);
+  const reps=V.reps.filter(r=>(cnt[r.id]||0)>=6&&(ivFleet==='all'||r.fl===ivFleet)).slice(0,30);
+  return `<div class="card" style="min-height:0"><div class="q" style="font-size:22px">Timed interview day</div>
+  <p style="margin:0;font-size:15.5px;line-height:1.5">Questions arrive one at a time, in the order of a real day: HR panel, hotel pickup, flight planning, the aircraft, pushback, airborne, arrival and after landing. Answer each one out loud before the clock runs out, then check what was said and mark yourself.</p>
+  <p class="sub" style="margin:14px 0 0">Time per question</p><div class="row" style="margin-top:6px">${[60,120,180].map(s=>`<button class="btn" data-scs="${s}" aria-pressed="${SCQS===s}" style="flex:1${SCQS===s?';border-color:var(--cyan);color:var(--cyan)':''}">${s/60} min</button>`).join('')}</div>
+  <div class="row"><button class="btn pri" data-a="scmix">Start a mixed day (12 questions)</button></div></div>
+  <div class="sub" style="margin:16px 2px 8px">Or replay a real interview: a colleague's questions in the order they were asked</div>
+  ${reps.map(r=>`<button class="ivr" data-scr="${r.id}"><span class="ivh"><b>${fdate(r.d)}</b><span>${r.fl?r.fl+' · ':''}${cnt[r.id]} questions</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,120))}…</span></button>`).join('')}`}
+ const it=sc.items[sc.i];
+ if(!it){const m=Math.round((Date.now()-sc.t0)/60000);return `<div class="card"><div class="big">${sc.ok}/${sc.items.length}</div><p class="sub">answered well · ${m} min in total</p>${sc.kind==='real'?`<div class="row"><button class="btn" data-ivr="${sc.rid}">Read the full report</button></div>`:''}<div class="row"><button class="btn pri" data-a="scend">Done</button></div></div>`}
+ setTimeout(()=>{if(!scTm)scTm=setInterval(scTick,500);scTick()},0);
+ const q=it.q;
+ return `<div class="card"><div class="meta"><span><b>${esc(it.st)}</b>${it.clk?' · '+esc(it.clk):''}</span><span>${sc.i+1} / ${sc.items.length}</span></div>
+ <div class="sctimer"><span id="sctime">${mmss(SCQS)}</span><small id="scq"></small></div>
+ <div class="q" style="font-size:clamp(21px,4.6vw,28px)">${esc(q.q)}</div>
+ ${sc.show?`<div class="a" style="font-size:16.5px">${q.x?`<p style="margin:0 0 8px"><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<span class="ref">Look up: ${esc(q.h)}</span>`:''}</div>
+ <div class="row"><button class="btn miss" data-a="scmiss">Need work</button><button class="btn good" data-a="scgot">I'd answer that well</button></div>`
+ :`<p class="sub">Talk it through out loud: gather information, involve the crew, decide, communicate, follow up.</p><div class="row"><button class="btn" data-a="scskip">Skip</button><button class="btn pri" data-a="scshow">Show what was said</button></div>`}</div>
+ <div class="row" style="margin-top:12px"><button class="btn" data-a="scend">End the scenario</button></div>`;
+}
+function scClick(b){
+ if(b.dataset.scs){SCQS=+b.dataset.scs;try{localStorage.setItem('fs_scqs',SCQS)}catch(e){}return 1}
+ if(b.dataset.scr){sc=scBuild('real',+b.dataset.scr);return 1}
+ const a=b.dataset.a;if(!a||!a.startsWith('sc'))return 0;
+ if(a==='scmix'){sc=scBuild('mix');return 1}
+ if(a==='scend'){sc=null;clearInterval(scTm);scTm=0;return 1}
+ if(a==='scshow'){sc.show=true;return 1}
+ const next=()=>{sc.i++;sc.show=false;sc.qt=Date.now();if(sc.i>=sc.items.length){clearInterval(scTm);scTm=0;logSession('scenario',sc.ok,sc.items.length)}};
+ if(a==='scskip'){next();return 1}
+ if(a==='scgot'||a==='scmiss'){const q=sc.items[sc.i].q,ok=a==='scgot',id=ivId(q),r=stats[id]||{b:0,n:0,c:0};r.n++;if(ok){r.c++;r.b=Math.min(r.b+1,6);sc.ok++}else r.b=0;r.d=today()+INT[r.b];stats[id]=r;persist();next();return 1}
+ return 0;
+}
+try{SCQS=+localStorage.getItem('fs_scqs')||120}catch(e){}
 
 /* ---------- render & events ---------- */
 function hero(){
