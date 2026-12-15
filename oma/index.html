@@ -106,6 +106,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 .ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.sctimer{display:flex;align-items:baseline;gap:12px;margin:2px 0 4px}#sctime{font:600 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan)}#sctime.over{color:var(--rose)}#scq{font-size:13px;color:var(--mut)}
 .ivans{border-left:3px solid var(--edge);padding:2px 0 2px 12px;margin:8px 0}.ivans.tr{border-color:var(--cyan)}.ivans.tm{border-color:#9b7bff}.ivans.tn,.ivans.th{border-color:var(--mut)}.ivl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}.ivans.tr .ivl{color:var(--cyan)}.ivans.tm .ivl{color:#9b7bff}.ivans p{margin:4px 0}
 .mvar{border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}.mvh{font-size:15px}.mnums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:6px 0}.mnums b{color:var(--ink)}.mtag{border:1px solid var(--edge);border-radius:8px;padding:0 6px;font-size:12.5px;color:var(--ink)}.mtag.o{border-color:var(--cyan);color:var(--cyan)}.mtag.m{border-color:#9b7bff;color:#9b7bff}.mhead{margin:6px 0;font-size:15.5px}.mcond{margin:4px 0 6px;padding-left:22px;font-size:15px;line-height:1.45}.mcond li{margin:3px 0}.mop{margin-top:8px;border:1px solid var(--edge);border-radius:12px;padding:8px 10px}.mop summary{cursor:pointer;font-size:14.5px;color:var(--cyan)}
+.mchg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.mch{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px;color:var(--ink);min-height:86px}.mch b{font-size:20px;color:var(--cyan)}.mch span{font-size:14.5px;line-height:1.3}.mch small{font-size:12.5px;color:var(--mut)}.msec2 .ivr{margin:6px 0}
 .ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
@@ -548,9 +549,16 @@ function mlItem(i){const tg=[...new Set(i.vars.flatMap(v=>v.tags))];
  return `<div class="row" style="margin:0 0 12px"><button class="btn" data-mlo="">‹ Back</button></div><div class="card" style="min-height:0"><div class="meta"><span><b>${esc(i.id)}</b></span><span>${esc(ML().ch[i.ch]||'')}</span></div><div class="q" style="font-size:22px">${esc(i.t)}</div>
  ${tg.length?`<p class="sub" style="margin:0">Affects: ${esc(tg.join(', '))}</p>`:''}${i.vars.map(v=>mlVar(v,1)).join('')}
  <p class="sub" style="font-size:12.5px;margin-top:10px">${esc(ML().rev)}. Laid out from your downloaded MEL pages; the MEL in Vistair is the authority.</p></div>`}
+const mlRow=i=>{const v=i.vars[0];const o=i.vars.some(x=>x.o),m=i.vars.some(x=>x.m);return `<button class="ivr" data-mlo="${i.id}"><span class="ivh"><b>${esc(i.id)}</b><span>Cat ${[...new Set(i.vars.map(x=>x.cat))].join('/')} · ${esc(v.ins)}/${esc(v.req)}${o?' · (O)':''}${m?' · (M)':''}</span></span><span class="ivs">${esc(i.t)}</span></button>`};
+function mlChapters(){const C=ML().ch,L=mlFilt(),n={};L.forEach(i=>n[i.ch]=(n[i.ch]||0)+1);
+ return `<div class="sub" style="margin:0 0 8px">${L.length} items in ${Object.keys(n).length} chapters · pick a chapter, or search</div><div class="mchg">${Object.entries(C).filter(([k])=>n[k]).map(([k,nm])=>`<button class="mch" data-mlc="${k}"><b>${k}</b><span>${esc(nm)}</span><small>${n[k]} items</small></button>`).join('')}</div>`}
+function mlChapter(){const L=mlFilt(),S={};L.forEach(i=>(S[i.id.slice(0,5)]=S[i.id.slice(0,5)]||[]).push(i));
+ return `<div class="row" style="margin:0 0 10px"><button class="btn" data-mlc="all">‹ All chapters</button></div><div class="q" style="font-size:22px;margin:0 2px 4px">${esc(mlCh)} ${esc(ML().ch[mlCh]||'')}</div><div class="sub" style="margin:0 2px 10px">${L.length} items in ${Object.keys(S).length} sections</div>`+
+ Object.entries(S).map(([s,a])=>`<details class="ivq msec2"${Object.keys(S).length<=2?' open':''}><summary><b>${esc(s)}</b> <span class="sub">· ${a.length} item${a.length>1?'s':''}: ${esc(a.slice(0,2).map(i=>i.t).join(', '))}${a.length>2?'…':''}</span></summary><div class="ivb">${a.map(mlRow).join('')}</div></details>`).join('')}
 function mlFind(){if(mlOpen){const i=mlById(mlOpen);if(i)return mlItem(i)}
+ if(!mlQ.trim()) return mlCh==='all'?mlChapters():mlChapter();
  const L=mlFilt();
- return `<div class="sub" style="margin:0 0 8px">${L.length} items${L.length>mlLim?' · showing '+mlLim:''}</div>`+L.slice(0,mlLim).map(i=>{const v=i.vars[0];const o=i.vars.some(x=>x.o),m=i.vars.some(x=>x.m);return `<button class="ivr" data-mlo="${i.id}"><span class="ivh"><b>${esc(i.id)}</b><span>Cat ${[...new Set(i.vars.map(x=>x.cat))].join('/')} · ${esc(v.ins)}/${esc(v.req)}${o?' · (O)':''}${m?' · (M)':''}</span></span><span class="ivs">${esc(i.t)}</span></button>`}).join('')+(L.length>mlLim?`<div class="row"><button class="btn" data-a="mlmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No items match.</p>')}
+ return `<div class="sub" style="margin:0 0 8px">${L.length} items${L.length>mlLim?' · showing '+mlLim:''}</div>`+L.slice(0,mlLim).map(mlRow).join('')+(L.length>mlLim?`<div class="row"><button class="btn" data-a="mlmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No items match.</p>')}
 function mlNew(){const L=shuf(mlFilt().filter(i=>i.vars.some(v=>v.o||v.m||v.c.length)));const t=today();L.sort((a,b)=>{const x=stats[mlId(a)],y=stats[mlId(b)];return ((x?(x.d<=t?1:2):0)-(y?(y.d<=t?1:2):0))});mlPr={q:L.slice(0,RN),i:0,show:false,ok:0,done:0}}
 function mlPrac(){if(!mlPr)mlNew();const p=mlPr;if(!p.q.length)return '<p class="empty">No items match these filters.</p>';
  if(p.i>=p.q.length)return `<div class="card"><div class="big">${p.ok}/${p.done}</div><p class="sub">known well this round</p><div class="row"><button class="btn pri" data-a="mlagain">Another round</button></div></div>`;
@@ -561,6 +569,7 @@ function vMel(){if(!ML().items.length)return '<p class="empty">No MEL loaded.</p
 function mlClick(b){
  if(b.dataset.mlt){mlTab=b.dataset.mlt;mlOpen=null;mlPr=null;return 1}
  if(b.dataset.mlo!=null){mlOpen=b.dataset.mlo||null;return 1}
+ if(b.dataset.mlc){mlCh=b.dataset.mlc;mlOpen=null;mlLim=50;return 1}
  if(b.dataset.len){RN=+b.dataset.len;try{localStorage.setItem('fs_len',RN)}catch(e){}mlPr=null;return 1}
  const a=b.dataset.a;if(!a)return 0;
  if(a==='mlmore'){mlLim+=50;return 1}
@@ -602,7 +611,7 @@ $('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='study')study=null;if(view==='sys'){sysOpen=null}render();scrollTo(0,0)});
 $('#view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
- if(book==='mel'){if(mlClick(b)){render();if(b.dataset.mlo!=null||b.dataset.mlt)scrollTo(0,0)}return}
+ if(book==='mel'){if(mlClick(b)){render();if(b.dataset.mlo!=null||b.dataset.mlt||b.dataset.mlc)scrollTo(0,0)}return}
  if(book==='iv'){if(ivClick(b)){render();if(b.dataset.ivr!=null||b.dataset.ivt)scrollTo(0,0)}return}
  if(a==='gpdf'){openPdf();return}
  if(b.dataset.loc){loc=b.dataset.loc;if(loc==='cards')secStudy=null;render();scrollTo(0,0);return}
