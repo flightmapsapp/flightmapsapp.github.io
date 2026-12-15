@@ -63,10 +63,10 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
  <div class="top"><div class="wm">Flight Study</div><button id="thb" aria-label="Day or night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>
  <div id="hero">
   <div id="ring"><div><span id="rp">0%</span><small>mastered</small></div></div>
-  <div class="hs"><div><b id="hd">0</b>due today</div><div><b id="hm">0</b>cards seen</div><div><b id="hs">0</b>day streak</div><span id="rev"></span></div>
+  <div class="hs"><div><b id="hd">0</b><span id="hdl">due today</span></div><div><b id="hm">0</b><span id="hml">cards seen</span></div><div><b id="hs">0</b><span id="hsl">day streak</span></div><span id="rev"></span></div>
  </div>
  <hr class="route">
- <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button></nav>
+ <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button><button data-b="iv">Interview</button></nav>
  <nav id="tabs">
   <button data-v="guide">Guide</button>
   <button data-v="study" aria-current="true">Cards</button>
@@ -78,6 +78,11 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
  <div class="chipw"><div class="lbl">Chapters</div><div class="chips" id="chips"></div></div>
 </div>
 <style>
+.ivf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.ivf select,.ivf input{flex:1 1 140px;min-height:40px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);color:var(--ink);padding:6px 10px;font-size:15px}
+.ivq{border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px}.ivq summary{cursor:pointer;font-size:16px;line-height:1.4;list-style:none}.ivq summary::-webkit-details-marker{display:none}.ivn{font-size:12.5px;color:var(--cyan);font-weight:600}
+.ivb{margin-top:10px;font-size:15px;line-height:1.5}.ivb p{margin:6px 0}.ivb .btn{flex:none;width:100%;min-height:44px;margin-top:6px}
+.ivr{display:block;width:100%;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px;color:var(--ink)}.ivh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}.ivh b{color:var(--rose)}.ivs{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
 .guide p{margin:8px 0}.guide ul,.guide ol{margin:6px 0;padding-left:22px}.guide li{margin:4px 0}.guide li.sub2{margin-left:18px}
@@ -155,8 +160,8 @@ let TT={},D=null,items=[],byId={},stats={},hist=[],book='oma',filt={oma:new Set(
 const BK=()=>book==='fcom'?FC:OMA,inB=i=>BK().includes(i.ch);
 let study=null,quiz=null,where=null;
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filt){filt.oma=new Set(s.filt.oma.filter(c=>OMA.includes(c)));filt.fcom=new Set(s.filt.fcom.filter(c=>FC.includes(c)))}else if(s.filter){filt.oma=new Set(s.filter.filter(c=>OMA.includes(c)))}if(s.book==='fcom')book='fcom'}}catch(e){}
-if(!filt.oma.size)filt.oma=new Set(OMA);if(!filt.fcom.size)filt.fcom=new Set(FC);filter=filt[book];
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){stats=s.stats||{};hist=s.hist||[];if(s.filt){filt.oma=new Set(s.filt.oma.filter(c=>OMA.includes(c)));filt.fcom=new Set(s.filt.fcom.filter(c=>FC.includes(c)))}else if(s.filter){filt.oma=new Set(s.filter.filter(c=>OMA.includes(c)))}if(s.book==='fcom'||s.book==='iv')book=s.book}}catch(e){}
+if(!filt.oma.size)filt.oma=new Set(OMA);if(!filt.fcom.size)filt.fcom=new Set(FC);filter=filt[book]||filt.oma;
 
 function headCh(n){const p=n.split('.');if(p[0]!=='8')return p[0];const s=+p[1];return s<=1?'8A':s<=3?'8B':'8C'}
 function chName(k){if(isF(k))return 'FCOM '+k+' — '+(D.chapters[k]||'');const n=k.replace(/[ABC]$/,'');const base=D.chapters[n]||'';const part={'8A':' (prep, minima, fuel)','8B':' (ground, flight)','8C':' (AWOPS, ETOPS, MEL)'}[k]||'';return 'Ch '+k+' — '+base+part}
@@ -380,8 +385,80 @@ function sysPage(x){
  ${n?`<div class="row" style="margin:12px 0 0"><button class="btn" data-a="drill" data-id="${x.id}">Drill these ${n} cards</button><button class="btn" data-a="sysquiz" data-id="${x.id}">Quiz this system</button></div>`:''}`;
 }
 
+
+/* ---------- Command interview (Telegram feedback) ---------- */
+let ivTm=0,ivTab='qs',ivCat='all',ivWho='all',ivQ='',ivFleet='all',ivPr=null,ivOpen=null,ivLim=60;
+const IVS=()=>D.interview||{reps:[],qs:[],cats:[]},ivRep=id=>IVS().reps.find(r=>r.id===id);
+const ivId=q=>'iv:'+hash(q.q),ivSt=q=>stats[ivId(q)];
+const FLEET=t=>/a ?380|\b380\b/i.test(t)?'A380':/b?777|\b77[7w]\b/i.test(t)?'777':/a ?350|\b350\b/i.test(t)?'A350':'';
+function ivFilt(np){const s=np?'':ivQ.toLowerCase();return IVS().qs.filter(q=>(ivCat==='all'||q.c===ivCat)&&(ivWho==='all'||q.iv===ivWho)&&(ivFleet==='all'||ivRep(q.r)?.fl===ivFleet)&&(!s||(q.q+' '+q.x).toLowerCase().includes(s)))}
+function ivRepsF(){const s=ivQ.toLowerCase();return IVS().reps.filter(r=>(ivWho==='all'||r.iv===ivWho)&&(ivFleet==='all'||r.fl===ivFleet)&&(!s||r.t.toLowerCase().includes(s)))}
+const fdate=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1]} ${y}`};
+function ivBar(){
+ const V=IVS(),who=[...new Set(V.reps.map(r=>r.iv))].sort((a,b)=>V.reps.filter(r=>r.iv===b).length-V.reps.filter(r=>r.iv===a).length);
+ const sel=(id,cur,opts)=>`<select data-ivs="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+ return `<div class="seg">${[['qs','Questions'],['prac','Practice'],['reps','Reports'],['who','Interviewers']].map(([k,l])=>`<button data-ivt="${k}" aria-pressed="${ivTab===k}">${l}</button>`).join('')}</div>`+
+ (ivTab==='who'?'':`<div class="ivf">${ivTab!=='reps'?sel('cat',ivCat,[['all','All topics'],...V.cats.map(([c,n])=>[c,n])]):''}${sel('who',ivWho,[['all','All interviewers'],...who.map(w=>[w,w])])}${sel('fl',ivFleet,[['all','All fleets'],['A380','A380 reports'],['A350','A350 reports']])}${ivTab!=='prac'?`<input type="search" data-ivs="q" placeholder="Search…" value="${esc(ivQ)}">`:''}</div>`);
+}
+function vIv(){
+ const V=IVS();if(!V.qs.length)return '<p class="empty">No interview feedback loaded.</p>';
+ const note=`<p class="ivnote">From the Command Interview Feedback topic of the Telegram group, ${V.reps.length} reports, ${fdate(V.reps[V.reps.length-1].d)} to ${fdate(V.reps[0].d)}. These are colleagues' recollections, not model answers: check every answer in the manuals.</p>`;
+ return ivBar()+(ivTab==='reps'?ivReps():ivTab==='prac'?ivPrac():ivTab==='who'?ivWhoV():ivQs())+note;
+}
+function ivQs(){
+ const L=ivFilt(),cn=Object.fromEntries(IVS().cats);
+ return `<div class="sub" style="margin:0 0 8px">${L.length} questions${L.length>ivLim?' · showing '+ivLim:''} · most asked first</div>`+L.slice(0,ivLim).map(q=>{const s=ivSt(q);return`<details class="ivq"><summary><span class="dot ${s?(s.b>=2?'g':'a'):''}"></span>${esc(q.q)}${q.n>1?` <span class="ivn">×${q.n}</span>`:''}</summary>
+ <div class="ivb">${q.x?`<p><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<p class="ref">Look up: ${esc(q.h)}</p>`:''}<p class="sub">${esc(cn[q.c]||'')} · ${esc(q.iv)} · ${fdate(q.d)}</p><button class="btn" data-ivr="${q.r}">Open the full report</button></div></details>`}).join('')+
+ (L.length>ivLim?`<div class="row" style="margin-top:12px"><button class="btn" data-a="ivmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No questions match.</p>');
+}
+function ivNew(){const L=shuf(ivFilt(1).slice()),t=today();L.sort((a,b)=>{const x=ivSt(a),y=ivSt(b);return ((x?(x.d<=t?1:2):0)-(y?(y.d<=t?1:2):0))});ivPr={q:L.slice(0,RN),i:0,show:false,ok:0,done:0}}
+function ivPrac(){
+ if(!ivPr)ivNew();const p=ivPr;
+ if(!p.q.length)return '<p class="empty">No questions match these filters.</p>';
+ if(p.i>=p.q.length)return `<div class="card"><div class="big">${p.ok}/${p.done}</div><p class="sub">answered confidently this round</p><div class="row"><button class="btn pri" data-a="ivagain">Another round</button></div></div>`;
+ const q=p.q[p.i];
+ return lenBar()+`<div class="card"><div class="meta"><span><b>${esc((Object.fromEntries(IVS().cats))[q.c]||'')}</b></span><span>${p.i+1} / ${p.q.length}</span></div>
+ <div class="q" style="font-size:clamp(21px,4.6vw,28px)">${esc(q.q)}</div>
+ ${p.show?`<div class="a" style="font-size:16.5px">${q.x?`<p style="margin:0 0 8px"><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<span class="ref">Look up: ${esc(q.h)}</span>`:''}<p class="sub" style="margin:8px 0 0">${esc(q.iv)} · ${fdate(q.d)}${q.n>1?' · asked in '+q.n+' reports':''}</p><button class="lnk" style="color:var(--cyan);font-size:14px;margin-top:8px" data-ivr="${q.r}">Open the full report ›</button></div>
+ <div class="row"><button class="btn miss" data-a="ivmiss">Need work</button><button class="btn good" data-a="ivgot">I'd answer that well</button></div>`
+ :`<p class="sub">Answer out loud as if you were in the room, then check.</p><div class="row"><button class="btn pri" data-a="ivshow">Show what was said</button></div>`}</div>`;
+}
+function ivReps(){
+ if(ivOpen){const r=ivRep(ivOpen);if(r)return `<div class="row" style="margin:0 0 12px"><button class="btn" data-ivr="">‹ All reports</button></div><div class="card"><div class="meta"><span><b>${esc(r.iv)}</b></span><span>${fdate(r.d)}${r.fl?' · '+r.fl:''}</span></div><div class="ivt">${esc(r.t)}</div></div>`}
+ const L=ivRepsF();
+ return `<div class="sub" style="margin:0 0 8px">${L.length} reports · newest first</div>`+L.map(r=>`<button class="ivr" data-ivr="${r.id}"><span class="ivh"><b>${esc(r.iv)}</b><span>${fdate(r.d)}${r.fl?' · '+r.fl:''}</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,170))}…</span></button>`).join('')+(L.length?'':'<p class="empty">No reports match.</p>');
+}
+function ivWhoV(){
+ const V=IVS(),cn=Object.fromEntries(V.cats),g={};
+ V.reps.forEach(r=>{(g[r.iv]=g[r.iv]||{n:0,last:r.d,first:r.d,fl:{}}).n++;const x=g[r.iv];if(r.d>x.last)x.last=r.d;if(r.d<x.first)x.first=r.d});
+ V.qs.forEach(q=>{const x=g[q.iv];if(x){x.c=x.c||{};x.c[q.c]=(x.c[q.c]||0)+1}});
+ return Object.entries(g).sort((a,b)=>b[1].n-a[1].n).map(([w,x])=>{const top=Object.entries(x.c||{}).filter(([c])=>c!=='other').sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>cn[c]);
+ return `<div class="card" style="min-height:0;margin-bottom:10px"><div class="meta"><span><b>${esc(w)}</b></span><span>${x.n} report${x.n>1?'s':''}</span></div><p class="sub" style="margin:0">${fdate(x.first)} to ${fdate(x.last)}</p>${top.length?`<p style="margin:0;font-size:15px">Most of the questions reported: ${esc(top.join(', '))}</p>`:''}<div class="row"><button class="btn" data-ivw="${esc(w)}">Read the reports</button><button class="btn" data-ivwq="${esc(w)}">Practise these questions</button></div></div>`}).join('');
+}
+function ivClick(b){
+ if(b.dataset.ivt){ivTab=b.dataset.ivt;ivOpen=null;ivLim=60;if(ivTab==='prac')ivPr=null;return 1}
+ if(b.dataset.ivr!=null){ivOpen=b.dataset.ivr?+b.dataset.ivr:null;if(ivOpen)ivTab='reps';return 1}
+ if(b.dataset.ivw){ivWho=b.dataset.ivw;ivTab='reps';ivOpen=null;return 1}
+ if(b.dataset.ivwq){ivWho=b.dataset.ivwq;ivTab='prac';ivPr=null;return 1}
+ if(b.dataset.len){RN=+b.dataset.len;try{localStorage.setItem('fs_len',RN)}catch(e){}ivPr=null;return 1}
+ const a=b.dataset.a;if(!a)return 0;
+ if(a==='ivmore'){ivLim+=60;return 1}
+ if(a==='ivagain'){ivPr=null;return 1}
+ if(a==='ivshow'){ivPr.show=true;return 1}
+ if(a==='ivgot'||a==='ivmiss'){const q=ivPr.q[ivPr.i],ok=a==='ivgot',id=ivId(q),r=stats[id]||{b:0,n:0,c:0};r.n++;if(ok){r.c++;r.b=Math.min(r.b+1,6)}else r.b=0;r.d=today()+INT[r.b];stats[id]=r;ivPr.done++;if(ok)ivPr.ok++;ivPr.i++;ivPr.show=false;if(ivPr.i>=ivPr.q.length)logSession('interview',ivPr.ok,ivPr.done);persist();return 1}
+ return 0;
+}
+$('#view').addEventListener('change',e=>{const s=e.target.dataset.ivs;if(!s)return;const v=e.target.value;if(s==='cat')ivCat=v;else if(s==='who')ivWho=v;else if(s==='fl')ivFleet=v;ivPr=null;ivLim=60;render()});
+$('#view').addEventListener('input',e=>{if(e.target.dataset.ivs!=='q')return;ivQ=e.target.value;ivLim=60;clearTimeout(ivTm);const pos=e.target.selectionStart;ivTm=setTimeout(()=>{render();const i=$('input[data-ivs=q]');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)});
+function ivHero(){const V=IVS(),seen=V.qs.filter(q=>ivSt(q)),good=V.qs.filter(q=>(ivSt(q)?.b||0)>=2).length,pc=V.qs.length?good/V.qs.length:0;
+ $('#ring').style.setProperty('--p',(pc*100).toFixed(1));$('#rp').textContent=Math.round(pc*100)+'%';
+ $('#hd').textContent=V.qs.length;$('#hm').textContent=seen.length;$('#hs').textContent=V.reps.length;$('#hdl').textContent='questions';$('#hml').textContent='practised';$('#hsl').textContent='reports';$('#ring small').textContent='answered well';
+ $('#rev').textContent='Command interview feedback · Telegram group · to '+fdate(V.reps[0].d)}
+
 /* ---------- render & events ---------- */
 function hero(){
+ if(book==='iv'){ivHero();return}
+ $('#hdl').textContent='due today';$('#hml').textContent='cards seen';$('#hsl').textContent='day streak';$('#ring small').textContent='mastered';
  const p=items.filter(i=>i.t==='card'&&inB(i)),m=p.filter(i=>(stats[i.id]?.b||0)>=4).length,t=today();
  const due=p.filter(i=>{const r=stats[i.id];return r&&r.n&&r.d<=t}).length;
  const days=new Set(hist.map(h=>new Date(h.t).toDateString()));let st=0;for(let d=new Date();days.has(d.toDateString());d.setDate(d.getDate()-1))st++;
@@ -394,14 +471,17 @@ function render(){
  $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';$('#tabs button[data-v=guide]').style.display=book==='fcom'||!D.guide?'none':'';$('#tabs button[data-v=sys]').style.display=book==='fcom'&&D.systems?'':'none';
  const rv=(D.rev||'').split(' · '),nc=items.filter(i=>i.t==='card'&&inB(i)).length;
  $('#rev').textContent=book==='fcom'?(rv[1]||'A380 FCOM')+' · '+nc+' cards':(rv[0]||'OM-A')+' · '+nc+' cards · '+Object.keys(TT).length+' sections';
+ const iv=book==='iv';$('#tabs').style.display=iv?'none':'';$('.chipw').style.display=iv?'none':'';
+ if(iv){hero();$('#view').innerHTML=vIv();return}
  chips();hero();
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
  $('#view').innerHTML=(sysF&&(view==='study'||view==='quiz')?sysBanner():'')+(view==='sys'?vSys():view==='guide'?vGuide():view==='study'?vStudy():view==='quiz'?vQuiz():view==='where'?vLoc():vProg());
 }
-$('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.b===book)return;book=b.dataset.b;filter=filt[book];study=quiz=where=null;persist();render();scrollTo(0,0)});
+$('#book').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.b===book)return;book=b.dataset.b;filter=filt[book]||filt.oma;study=quiz=where=null;persist();render();scrollTo(0,0)});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='study')study=null;if(view==='sys'){sysOpen=null}render();scrollTo(0,0)});
 $('#view').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(book==='iv'){if(ivClick(b)){render();if(b.dataset.ivr!=null||b.dataset.ivt||b.dataset.ivw||b.dataset.ivwq)scrollTo(0,0)}return}
  if(a==='gpdf'){openPdf();return}
  if(b.dataset.loc){loc=b.dataset.loc;if(loc==='cards')secStudy=null;render();scrollTo(0,0);return}
  if(b.dataset.sys!=null){sysOpen=b.dataset.sys||null;render();scrollTo(0,0);return}
