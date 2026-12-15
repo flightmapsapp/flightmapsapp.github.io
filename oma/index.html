@@ -104,6 +104,7 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 .ivb{margin-top:10px;font-size:15px;line-height:1.5}.ivb p{margin:6px 0}.ivb .btn{flex:none;width:100%;min-height:44px;margin-top:6px}
 .ivr{display:block;width:100%;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--glass);padding:12px 14px;margin:0 0 8px;color:var(--ink)}.ivh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut)}.ivh b{color:var(--rose)}.ivs{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--ink)}
 .ivt{white-space:pre-wrap;font-size:16px;line-height:1.55;overflow-wrap:anywhere}.sctimer{display:flex;align-items:baseline;gap:12px;margin:2px 0 4px}#sctime{font:600 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan)}#sctime.over{color:var(--rose)}#scq{font-size:13px;color:var(--mut)}
+.ivans{border-left:3px solid var(--edge);padding:2px 0 2px 12px;margin:8px 0}.ivans.tr{border-color:var(--cyan)}.ivans.tm{border-color:#9b7bff}.ivans.tn,.ivans.th{border-color:var(--mut)}.ivl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}.ivans.tr .ivl{color:var(--cyan)}.ivans.tm .ivl{color:#9b7bff}.ivans p{margin:4px 0}
 .ivnote{font-size:12.5px;color:var(--mut);margin:18px 2px 0;line-height:1.45}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .guide{font-size:16px;line-height:1.55}.guide h2.g{font-size:22px;margin:4px 0 8px}.guide h3.g{font-size:21px;margin:6px 0 10px;color:var(--ink)}.guide h4.g{font-size:17px;margin:20px 0 6px;color:#ff8ac4}.guide h5.g{font-size:15px;margin:14px 0 4px}
@@ -413,9 +414,12 @@ let ivTm=0,ivTab='qs',ivCat='all',ivQ='',ivFleet='all',ivPr=null,ivOpen=null,ivL
 const IVS=()=>D.interview||{reps:[],qs:[],cats:[]},ivRep=id=>IVS().reps.find(r=>r.id===id);
 const ivId=q=>'iv:'+hash(q.q),ivSt=q=>stats[ivId(q)];
 const FLEET=t=>/a ?380|\b380\b/i.test(t)?'A380':/b?777|\b77[7w]\b/i.test(t)?'777':/a ?350|\b350\b/i.test(t)?'A350':'';
-function ivFilt(np){const s=np?'':ivQ.toLowerCase();return IVS().qs.filter(q=>(ivCat==='all'||q.c===ivCat)&&(ivFleet==='all'||ivRep(q.r)?.fl===ivFleet)&&(!s||(q.q+' '+q.x).toLowerCase().includes(s)))}
+function ivFilt(np){const s=np?'':ivQ.toLowerCase();return IVS().qs.filter(q=>(ivCat==='all'||q.c===ivCat)&&(ivFleet==='all'||ivRep(q.r)?.fl===ivFleet)&&(!s||(q.q+' '+(q.a||'')+' '+(q.h||'')).toLowerCase().includes(s)))}
 function ivRepsF(){const s=ivQ.toLowerCase();return IVS().reps.filter(r=>(ivFleet==='all'||r.fl===ivFleet)&&(!s||r.t.toLowerCase().includes(s)))}
 const fdate=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1]} ${y}`};
+
+const IVLAB={r:['Reported answer','What the colleague said they answered, or what the interviewer told them.'],m:['From the manuals',''],n:['No answer in the reports',''],h:['Personal question','No set answer: prepare a 90-second story with a real example from the line.']};
+function ivAns(q,lnk){const L=IVLAB[q.t]||IVLAB.n;return `<div class="ivans t${q.t}"><div class="ivl">${L[0]}</div>${q.a?`<p>${esc(q.a)}</p>`:(q.t==='h'?`<p class="sub">${L[1]}</p>`:'')}${q.h?`<p class="ref">${q.t==='n'?'Where to look':'Reference'}: ${esc(q.h)}</p>`:''}${q.t==='m'?'<p class="sub" style="font-size:12.5px">Written from OM-A and FCOM. Check the current manual before relying on it.</p>':''}</div>`+(lnk?`<button class="lnk" style="color:var(--cyan);font-size:14px;margin-top:8px" data-ivr="${q.r}">Open the full report ›</button>`:'')}
 function ivBar(){
  const V=IVS();
  const sel=(id,cur,opts)=>`<select data-ivs="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -424,13 +428,13 @@ function ivBar(){
 }
 function vIv(){
  const V=IVS();if(!V.qs.length)return '<p class="empty">No interview feedback loaded.</p>';
- const note=`<p class="ivnote">From the Command Interview Feedback topic of the Telegram group, ${V.reps.length} reports, ${fdate(V.reps[V.reps.length-1].d)} to ${fdate(V.reps[0].d)}. These are colleagues' recollections, not model answers: check every answer in the manuals.</p>`;
+ const note=`<p class="ivnote">From the Command Interview Feedback topic of the Telegram group, ${V.reps.length} reports, ${fdate(V.reps[V.reps.length-1].d)} to ${fdate(V.reps[0].d)}. Reports are colleagues' recollections. Answers marked 'From the manuals' come from OM-A and FCOM; check every answer in the current manual.</p>`;
  return ivBar()+(ivTab==='scen'?ivScen():ivTab==='reps'?ivReps():ivTab==='prac'?ivPrac():ivQs())+note;
 }
 function ivQs(){
  const L=ivFilt(),cn=Object.fromEntries(IVS().cats);
  return `<div class="sub" style="margin:0 0 8px">${L.length} questions${L.length>ivLim?' · showing '+ivLim:''} · most asked first</div>`+L.slice(0,ivLim).map(q=>{const s=ivSt(q);return`<details class="ivq"><summary><span class="dot ${s?(s.b>=2?'g':'a'):''}"></span>${esc(q.q)}${q.n>1?` <span class="ivn">×${q.n}</span>`:''}</summary>
- <div class="ivb">${q.x?`<p><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<p class="ref">Look up: ${esc(q.h)}</p>`:''}<p class="sub">${esc(cn[q.c]||'')} · ${fdate(q.d)}</p><button class="btn" data-ivr="${q.r}">Open the full report</button></div></details>`}).join('')+
+ <div class="ivb">${ivAns(q)}<p class="sub">${esc(cn[q.c]||'')} · ${fdate(q.d)}${q.n>1?' · asked in '+q.n+' reports':''}</p><button class="btn" data-ivr="${q.r}">Open the full report</button></div></details>`}).join('')+
  (L.length>ivLim?`<div class="row" style="margin-top:12px"><button class="btn" data-a="ivmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No questions match.</p>');
 }
 function ivNew(){const L=shuf(ivFilt(1).slice()),t=today();L.sort((a,b)=>{const x=ivSt(a),y=ivSt(b);return ((x?(x.d<=t?1:2):0)-(y?(y.d<=t?1:2):0))});ivPr={q:L.slice(0,RN),i:0,show:false,ok:0,done:0}}
@@ -441,12 +445,12 @@ function ivPrac(){
  const q=p.q[p.i];
  return lenBar()+`<div class="card"><div class="meta"><span><b>${esc((Object.fromEntries(IVS().cats))[q.c]||'')}</b></span><span>${p.i+1} / ${p.q.length}</span></div>
  <div class="q" style="font-size:clamp(21px,4.6vw,28px)">${esc(q.q)}</div>
- ${p.show?`<div class="a" style="font-size:16.5px">${q.x?`<p style="margin:0 0 8px"><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<span class="ref">Look up: ${esc(q.h)}</span>`:''}<p class="sub" style="margin:8px 0 0">${fdate(q.d)}${q.n>1?' · asked in '+q.n+' reports':''}</p><button class="lnk" style="color:var(--cyan);font-size:14px;margin-top:8px" data-ivr="${q.r}">Open the full report ›</button></div>
+ ${p.show?`<div class="a" style="font-size:16.5px">${ivAns(q,1)}</div>
  <div class="row"><button class="btn miss" data-a="ivmiss">Need work</button><button class="btn good" data-a="ivgot">I'd answer that well</button></div>`
- :`<p class="sub">Answer out loud as if you were in the room, then check.</p><div class="row"><button class="btn pri" data-a="ivshow">Show what was said</button></div>`}</div>`;
+ :`<p class="sub">Answer out loud as if you were in the room, then check.</p><div class="row"><button class="btn pri" data-a="ivshow">Show the answer</button></div>`}</div>`;
 }
 function ivReps(){
- if(ivOpen){const r=ivRep(ivOpen);if(r)return `<div class="row" style="margin:0 0 12px"><button class="btn" data-ivr="">‹ All reports</button></div><div class="card"><div class="meta"><span><b>${fdate(r.d)}</b></span><span>${r.fl||''}</span></div><div class="ivt">${esc(r.t)}</div></div>`}
+ if(ivOpen){const r=ivRep(ivOpen);if(r)return `<div class="row" style="margin:0 0 12px"><button class="btn" data-ivr="">‹ All reports</button></div><div class="card"><div class="meta"><span><b>${fdate(r.d)}</b></span><span>${r.fl||''}</span></div>${(()=>{const n=IVS().qs.filter(q=>q.r===r.id).length;return n>=3?`<div class="row" style="margin:0 0 12px"><button class="btn pri" data-scr="${r.id}">Practise this interview (${n} questions)</button></div>`:''})()}<div class="ivt">${esc(r.t)}</div></div>`}
  const L=ivRepsF();
  return `<div class="sub" style="margin:0 0 8px">${L.length} reports · newest first</div>`+L.map(r=>`<button class="ivr" data-ivr="${r.id}"><span class="ivh"><b>${fdate(r.d)}</b><span>${r.fl||''}</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,170))}…</span></button>`).join('')+(L.length?'':'<p class="empty">No reports match.</p>');
 }
@@ -472,7 +476,7 @@ function ivHero(){const V=IVS(),seen=V.qs.filter(q=>ivSt(q)),good=V.qs.filter(q=
 
 /* ---------- Scenario mode: a timed interview day ---------- */
 let sc=null,scTm=0;
-const SCSTAGES=[['HR panel','Before the scenario',['hr'],2],['Hotel pickup','STD −2:30',['ftl'],1],['Flight planning','STD −1:30',['fuel','wx'],2],['At the aircraft','STD −0:50',['tech','cabin'],2],['Pushback and taxi','STD −0:05',['ground'],1],['Airborne','Cruise',['flight','cabin','wx'],2],['Arrival','Top of descent',['appr','wx'],1],['After landing','On blocks',['report'],1]];
+const SCSTAGES=[['HR panel','Before the scenario',['hr'],2],['Hotel pickup','STD −2:30',['ftl','brief'],2],['Flight planning','STD −1:30',['fuel','wx'],2],['At the aircraft','STD −0:50',['tech','cabin'],2],['Pushback and taxi','STD −0:05',['ground'],1],['Airborne','Cruise',['flight','cabin','wx'],2],['Arrival','Top of descent',['appr','wx'],1],['After landing','On blocks',['report'],1]];
 function scBuild(kind,rid){
  const V=IVS(),fl=q=>ivFleet==='all'||ivRep(q.r)?.fl===ivFleet,used=new Set(),items=[];
  if(kind==='real'){const r=ivRep(rid);V.qs.filter(q=>q.r===rid).sort((a,b)=>a.o-b.o).forEach((q,i)=>items.push({st:'Question '+(i+1),clk:'',q}));return {kind,rid,title:'Replay: '+fdate(r.d)+(r.fl?' · '+r.fl:''),items,i:0,show:false,ok:0,t0:Date.now(),qt:Date.now()}}
@@ -490,11 +494,9 @@ function ivScen(){
  if(!sc){const V=IVS(),cnt={};V.qs.forEach(q=>cnt[q.r]=(cnt[q.r]||0)+1);
   const reps=V.reps.filter(r=>(cnt[r.id]||0)>=6&&(ivFleet==='all'||r.fl===ivFleet)).slice(0,30);
   return `<div class="card" style="min-height:0"><div class="q" style="font-size:22px">Timed interview day</div>
-  <p style="margin:0;font-size:15.5px;line-height:1.5">Questions arrive one at a time, in the order of a real day: HR panel, hotel pickup, flight planning, the aircraft, pushback, airborne, arrival and after landing. Answer each one out loud before the clock runs out, then check what was said and mark yourself.</p>
+  <p style="margin:0;font-size:15.5px;line-height:1.5">Questions arrive one at a time, in the order of a real day: HR panel, hotel pickup, flight planning, the aircraft, pushback, airborne, arrival and after landing. Answer each one out loud before the clock runs out, then check the answer and mark yourself.</p>
   <p class="sub" style="margin:14px 0 0">Time per question</p><div class="row" style="margin-top:6px">${[60,120,180].map(s=>`<button class="btn" data-scs="${s}" aria-pressed="${SCQS===s}" style="flex:1${SCQS===s?';border-color:var(--cyan);color:var(--cyan)':''}">${s/60} min</button>`).join('')}</div>
-  <div class="row"><button class="btn pri" data-a="scmix">Start a mixed day (12 questions)</button></div></div>
-  <div class="sub" style="margin:16px 2px 8px">Or replay a real interview: a colleague's questions in the order they were asked</div>
-  ${reps.map(r=>`<button class="ivr" data-scr="${r.id}"><span class="ivh"><b>${fdate(r.d)}</b><span>${r.fl?r.fl+' · ':''}${cnt[r.id]} questions</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,120))}…</span></button>`).join('')}`}
+  <div class="row"><button class="btn pri" data-a="scmix">Start a mixed day (13 questions)</button></div></div>`}
  const it=sc.items[sc.i];
  if(!it){const m=Math.round((Date.now()-sc.t0)/60000);return `<div class="card"><div class="big">${sc.ok}/${sc.items.length}</div><p class="sub">answered well · ${m} min in total</p>${sc.kind==='real'?`<div class="row"><button class="btn" data-ivr="${sc.rid}">Read the full report</button></div>`:''}<div class="row"><button class="btn pri" data-a="scend">Done</button></div></div>`}
  setTimeout(()=>{if(!scTm)scTm=setInterval(scTick,500);scTick()},0);
@@ -502,14 +504,14 @@ function ivScen(){
  return `<div class="card"><div class="meta"><span><b>${esc(it.st)}</b>${it.clk?' · '+esc(it.clk):''}</span><span>${sc.i+1} / ${sc.items.length}</span></div>
  <div class="sctimer"><span id="sctime">${mmss(SCQS)}</span><small id="scq"></small></div>
  <div class="q" style="font-size:clamp(21px,4.6vw,28px)">${esc(q.q)}</div>
- ${sc.show?`<div class="a" style="font-size:16.5px">${q.x?`<p style="margin:0 0 8px"><b>What followed in the report:</b> ${esc(q.x)}</p>`:''}${q.h?`<span class="ref">Look up: ${esc(q.h)}</span>`:''}</div>
+ ${sc.show?`<div class="a" style="font-size:16.5px">${ivAns(q)}</div>
  <div class="row"><button class="btn miss" data-a="scmiss">Need work</button><button class="btn good" data-a="scgot">I'd answer that well</button></div>`
- :`<p class="sub">Talk it through out loud: gather information, involve the crew, decide, communicate, follow up.</p><div class="row"><button class="btn" data-a="scskip">Skip</button><button class="btn pri" data-a="scshow">Show what was said</button></div>`}</div>
+ :`<p class="sub">Talk it through out loud: gather information, involve the crew, decide, communicate, follow up.</p><div class="row"><button class="btn" data-a="scskip">Skip</button><button class="btn pri" data-a="scshow">Show the answer</button></div>`}</div>
  <div class="row" style="margin-top:12px"><button class="btn" data-a="scend">End the scenario</button></div>`;
 }
 function scClick(b){
  if(b.dataset.scs){SCQS=+b.dataset.scs;try{localStorage.setItem('fs_scqs',SCQS)}catch(e){}return 1}
- if(b.dataset.scr){sc=scBuild('real',+b.dataset.scr);return 1}
+ if(b.dataset.scr){sc=scBuild('real',+b.dataset.scr);ivTab='scen';ivOpen=null;return 1}
  const a=b.dataset.a;if(!a||!a.startsWith('sc'))return 0;
  if(a==='scmix'){sc=scBuild('mix');return 1}
  if(a==='scend'){sc=null;clearInterval(scTm);scTm=0;return 1}
