@@ -30,7 +30,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 <body>
 <style>
 .top{display:flex;align-items:center;gap:10px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:6px}
-.top .wm{flex:1}
+.top .wm{flex:1}.top .lg{width:40px;height:40px;border-radius:10px;overflow:hidden;flex:none;box-shadow:0 4px 14px rgba(8,16,40,.35),0 0 0 1px rgba(255,255,255,.08)}.top .lg svg{width:100%;height:100%;display:block}
 #thb{width:44px;height:44px;border:1px solid var(--edge);border-radius:50%;background:var(--glass);color:var(--ink);display:grid;place-items:center}
 #thb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
 #hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;padding:18px 0 6px}
@@ -60,7 +60,28 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
 :root[data-theme=light] .chips button[aria-pressed=true]{background:linear-gradient(135deg,#d7ecff,#e6deff)}
 </style>
 <div class="wrap">
- <div class="top"><div class="wm">Flight Study</div><button id="thb" aria-label="Day or night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>
+ <div class="top"><div class="lg"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="fsbg" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#050b22"/><stop offset=".55" stop-color="#101f52"/><stop offset="1" stop-color="#2a1a63"/></linearGradient>
+<linearGradient id="fsrt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3ad1ff"/><stop offset=".55" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff5caa"/></linearGradient>
+<radialGradient id="fsglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7fb2ff" stop-opacity=".45"/><stop offset="1" stop-color="#7fb2ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="fspg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8f5"/></linearGradient>
+<filter id="fsbl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+<clipPath id="fsglobe"><circle cx="512" cy="1240" r="760"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#fsbg)"/><circle cx="539" cy="116" r="2" fill="#fff" opacity="0.67"/><circle cx="317" cy="374" r="2" fill="#fff" opacity="0.63"/><circle cx="282" cy="231" r="2.5" fill="#fff" opacity="0.45"/><circle cx="245" cy="322" r="3" fill="#fff" opacity="0.60"/><circle cx="621" cy="450" r="2.5" fill="#fff" opacity="0.69"/><circle cx="819" cy="425" r="2.5" fill="#fff" opacity="0.36"/><circle cx="505" cy="420" r="2" fill="#fff" opacity="0.68"/><circle cx="485" cy="141" r="3" fill="#fff" opacity="0.50"/><circle cx="933" cy="554" r="3" fill="#fff" opacity="0.29"/><circle cx="128" cy="284" r="3" fill="#fff" opacity="0.36"/><circle cx="632" cy="508" r="2" fill="#fff" opacity="0.51"/><circle cx="659" cy="456" r="2" fill="#fff" opacity="0.71"/><circle cx="146" cy="242" r="2.5" fill="#fff" opacity="0.51"/><circle cx="202" cy="450" r="3" fill="#fff" opacity="0.30"/><circle cx="942" cy="415" r="4" fill="#fff" opacity="0.47"/><circle cx="943" cy="417" r="2.5" fill="#fff" opacity="0.80"/><circle cx="57" cy="347" r="4" fill="#fff" opacity="0.69"/><circle cx="171" cy="470" r="4" fill="#fff" opacity="0.61"/><circle cx="368" cy="325" r="2.5" fill="#fff" opacity="0.26"/><circle cx="801" cy="418" r="2" fill="#fff" opacity="0.54"/><circle cx="930" cy="266" r="2.5" fill="#fff" opacity="0.70"/><circle cx="233" cy="171" r="3" fill="#fff" opacity="0.53"/><circle cx="766" cy="210" r="4" fill="#fff" opacity="0.71"/><circle cx="89" cy="425" r="4" fill="#fff" opacity="0.61"/><circle cx="816" cy="309" r="2.5" fill="#fff" opacity="0.54"/><circle cx="535" cy="50" r="4" fill="#fff" opacity="0.68"/><circle cx="617" cy="444" r="2.5" fill="#fff" opacity="0.34"/><circle cx="486" cy="417" r="2" fill="#fff" opacity="0.43"/><circle cx="530" cy="329" r="2" fill="#fff" opacity="0.74"/><circle cx="85" cy="139" r="2" fill="#fff" opacity="0.67"/><circle cx="519" cy="332" r="2" fill="#fff" opacity="0.49"/><circle cx="620" cy="303" r="2.5" fill="#fff" opacity="0.63"/><circle cx="466" cy="317" r="4" fill="#fff" opacity="0.53"/><circle cx="269" cy="312" r="3" fill="#fff" opacity="0.76"/>
+<ellipse cx="512" cy="840" rx="380" ry="70" fill="url(#fsglow)"/>
+<path d="M512 470 C430 418 300 404 170 424 L170 800 C300 780 430 794 512 846 Z" fill="url(#fspg)"/>
+<path d="M512 470 C594 418 724 404 854 424 L854 800 C724 780 594 794 512 846 Z" fill="url(#fspg)"/>
+<path d="M512 470 L512 846" stroke="#8a97c8" stroke-width="10"/>
+<g stroke="#9aa6d6" stroke-width="20" stroke-linecap="round" fill="none">
+<path d="M240 540 Q340 525 440 548"/><path d="M240 610 Q340 595 440 618"/><path d="M240 680 Q320 668 400 684"/>
+<path d="M584 548 Q684 525 784 540"/><path d="M584 618 Q684 595 784 610"/></g>
+<path d="M300 430 Q420 120 760 210" fill="none" stroke="url(#fsrt)" stroke-width="44" stroke-linecap="round" filter="url(#fsbl)" opacity=".75"/>
+<path d="M300 430 Q420 120 760 210" fill="none" stroke="url(#fsrt)" stroke-width="26" stroke-linecap="round"/>
+<circle cx="300" cy="430" r="26" fill="#3ad1ff"/><circle cx="300" cy="430" r="11" fill="#fff"/>
+<g transform="translate(798 224) rotate(80) scale(3.0) translate(-50 -50)" fill="#fff"><path d="M50 4 C54 4 55.5 10 55.5 17 L55.5 38 L94 61 L94 68 L55.5 56 L55.5 77 L67 86 L67 91.5 L50 88 L33 91.5 L33 86 L44.5 77 L44.5 56 L6 68 L6 61 L44.5 38 L44.5 17 C44.5 10 46 4 50 4 Z"/><rect x="28.4" y="46" width="5.2" height="9" rx="2.6"/><rect x="15.4" y="54" width="5.2" height="9" rx="2.6"/><rect x="66.4" y="46" width="5.2" height="9" rx="2.6"/><rect x="79.4" y="54" width="5.2" height="9" rx="2.6"/></g>
+<path d="M626 690 L690 752 L800 636" fill="none" stroke="#ff5caa" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div><div class="wm">Flight Study</div><button id="thb" aria-label="Day or night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button></div>
  <div id="hero">
   <div id="ring"><div><span id="rp">0%</span><small>mastered</small></div></div>
   <div class="hs"><div><b id="hd">0</b><span id="hdl">due today</span></div><div><b id="hm">0</b><span id="hml">cards seen</span></div><div><b id="hs">0</b><span id="hsl">day streak</span></div><span id="rev"></span></div>
