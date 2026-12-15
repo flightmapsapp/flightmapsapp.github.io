@@ -410,12 +410,12 @@ function sysPage(x){
 
 
 /* ---------- Command interview (Telegram feedback) ---------- */
-let ivTm=0,ivTab='qs',ivCat='all',ivQ='',ivFleet='all',ivPr=null,ivOpen=null,ivLim=60;
+let ivTm=0,ivTab='qs',ivCat='all',ivWho='all',ivQ='',ivFleet='all',ivPr=null,ivOpen=null,ivLim=60;
 const IVS=()=>D.interview||{reps:[],qs:[],cats:[]},ivRep=id=>IVS().reps.find(r=>r.id===id);
 const ivId=q=>'iv:'+hash(q.q),ivSt=q=>stats[ivId(q)];
 const FLEET=t=>/a ?380|\b380\b/i.test(t)?'A380':/b?777|\b77[7w]\b/i.test(t)?'777':/a ?350|\b350\b/i.test(t)?'A350':'';
-function ivFilt(np){const s=np?'':ivQ.toLowerCase();return IVS().qs.filter(q=>(ivCat==='all'||q.c===ivCat)&&(ivFleet==='all'||ivRep(q.r)?.fl===ivFleet)&&(!s||(q.q+' '+(q.a||'')+' '+(q.h||'')).toLowerCase().includes(s)))}
-function ivRepsF(){const s=ivQ.toLowerCase();return IVS().reps.filter(r=>(ivFleet==='all'||r.fl===ivFleet)&&(!s||r.t.toLowerCase().includes(s)))}
+function ivFilt(np){const s=np?'':ivQ.toLowerCase();return IVS().qs.filter(q=>(ivCat==='all'||q.c===ivCat)&&(ivWho==='all'||q.iv===ivWho)&&(ivFleet==='all'||ivRep(q.r)?.fl===ivFleet)&&(!s||(q.q+' '+(q.a||'')+' '+(q.h||'')).toLowerCase().includes(s)))}
+function ivRepsF(){const s=ivQ.toLowerCase();return IVS().reps.filter(r=>(ivWho==='all'||r.iv===ivWho)&&(ivFleet==='all'||r.fl===ivFleet)&&(!s||r.t.toLowerCase().includes(s)))}
 const fdate=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1]} ${y}`};
 
 const IVLAB={r:['Reported answer','What the colleague said they answered, or what the interviewer told them.'],m:['From the manuals',''],n:['No answer in the reports',''],h:['Personal question','No set answer: prepare a 90-second story with a real example from the line.']};
@@ -424,7 +424,7 @@ function ivBar(){
  const V=IVS();
  const sel=(id,cur,opts)=>`<select data-ivs="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
  return `<div class="seg">${[['scen','Scenario'],['qs','Questions'],['prac','Practice'],['reps','Reports']].map(([k,l])=>`<button data-ivt="${k}" aria-pressed="${ivTab===k}">${l}</button>`).join('')}</div>`+
- (ivTab==='scen'&&sc?'':`<div class="ivf">${ivTab!=='reps'&&ivTab!=='scen'?sel('cat',ivCat,[['all','All topics'],...V.cats.map(([c,n])=>[c,n])]):''}${sel('fl',ivFleet,[['all','All fleets'],['A380','A380 reports'],['A350','A350 reports']])}${ivTab!=='prac'&&ivTab!=='scen'?`<input type="search" data-ivs="q" placeholder="Search…" value="${esc(ivQ)}">`:''}</div>`);
+ (ivTab==='scen'&&sc?'':`<div class="ivf">${ivTab!=='reps'&&ivTab!=='scen'?sel('cat',ivCat,[['all','All topics'],...V.cats.map(([c,n])=>[c,n])]):''}${sel('who',ivWho,[['all','All interviewers'],...(()=>{const c={};IVS().reps.forEach(r=>c[r.iv]=(c[r.iv]||0)+1);return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(w=>[w,w+' ('+c[w]+')'])})()])}${sel('fl',ivFleet,[['all','All fleets'],['A380','A380 reports'],['A350','A350 reports']])}${ivTab!=='prac'&&ivTab!=='scen'?`<input type="search" data-ivs="q" placeholder="Search…" value="${esc(ivQ)}">`:''}</div>`);
 }
 function vIv(){
  const V=IVS();if(!V.qs.length)return '<p class="empty">No interview feedback loaded.</p>';
@@ -434,7 +434,7 @@ function vIv(){
 function ivQs(){
  const L=ivFilt(),cn=Object.fromEntries(IVS().cats);
  return `<div class="sub" style="margin:0 0 8px">${L.length} questions${L.length>ivLim?' · showing '+ivLim:''} · most asked first</div>`+L.slice(0,ivLim).map(q=>{const s=ivSt(q);return`<details class="ivq"><summary><span class="dot ${s?(s.b>=2?'g':'a'):''}"></span>${esc(q.q)}${q.n>1?` <span class="ivn">×${q.n}</span>`:''}</summary>
- <div class="ivb">${ivAns(q)}<p class="sub">${esc(cn[q.c]||'')} · ${fdate(q.d)}${q.n>1?' · asked in '+q.n+' reports':''}</p><button class="btn" data-ivr="${q.r}">Open the full report</button></div></details>`}).join('')+
+ <div class="ivb">${ivAns(q)}<p class="sub">${esc(cn[q.c]||'')} · ${esc(q.iv||'')} · ${fdate(q.d)}${q.n>1?' · asked in '+q.n+' reports':''}</p><button class="btn" data-ivr="${q.r}">Open the full report</button></div></details>`}).join('')+
  (L.length>ivLim?`<div class="row" style="margin-top:12px"><button class="btn" data-a="ivmore">Show more</button></div>`:'')+(L.length?'':'<p class="empty">No questions match.</p>');
 }
 function ivNew(){const L=shuf(ivFilt(1).slice()),t=today();L.sort((a,b)=>{const x=ivSt(a),y=ivSt(b);return ((x?(x.d<=t?1:2):0)-(y?(y.d<=t?1:2):0))});ivPr={q:L.slice(0,RN),i:0,show:false,ok:0,done:0}}
@@ -450,9 +450,9 @@ function ivPrac(){
  :`<p class="sub">Answer out loud as if you were in the room, then check.</p><div class="row"><button class="btn pri" data-a="ivshow">Show the answer</button></div>`}</div>`;
 }
 function ivReps(){
- if(ivOpen){const r=ivRep(ivOpen);if(r)return `<div class="row" style="margin:0 0 12px"><button class="btn" data-ivr="">‹ All reports</button></div><div class="card"><div class="meta"><span><b>${fdate(r.d)}</b></span><span>${r.fl||''}</span></div>${(()=>{const n=IVS().qs.filter(q=>q.r===r.id).length;return n>=3?`<div class="row" style="margin:0 0 12px"><button class="btn pri" data-scr="${r.id}">Practise this interview (${n} questions)</button></div>`:''})()}<div class="ivt">${esc(r.t)}</div></div>`}
+ if(ivOpen){const r=ivRep(ivOpen);if(r)return `<div class="row" style="margin:0 0 12px"><button class="btn" data-ivr="">‹ All reports</button></div><div class="card"><div class="meta"><span><b>${esc(r.iv||'')}</b></span><span>${fdate(r.d)}${r.fl?' · '+r.fl:''}</span></div>${(()=>{const n=IVS().qs.filter(q=>q.r===r.id).length;return n>=3?`<div class="row" style="margin:0 0 12px"><button class="btn pri" data-scr="${r.id}">Practise this interview (${n} questions)</button></div>`:''})()}<div class="ivt">${esc(r.t)}</div></div>`}
  const L=ivRepsF();
- return `<div class="sub" style="margin:0 0 8px">${L.length} reports · newest first</div>`+L.map(r=>`<button class="ivr" data-ivr="${r.id}"><span class="ivh"><b>${fdate(r.d)}</b><span>${r.fl||''}</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,170))}…</span></button>`).join('')+(L.length?'':'<p class="empty">No reports match.</p>');
+ return `<div class="sub" style="margin:0 0 8px">${L.length} reports · newest first</div>`+L.map(r=>`<button class="ivr" data-ivr="${r.id}"><span class="ivh"><b>${esc(r.iv||'')}</b><span>${fdate(r.d)}${r.fl?' · '+r.fl:''}</span></span><span class="ivs">${esc(r.t.replace(/\s+/g,' ').slice(0,170))}…</span></button>`).join('')+(L.length?'':'<p class="empty">No reports match.</p>');
 }
 function ivClick(b){
  if(scClick(b))return 1;
@@ -466,7 +466,7 @@ function ivClick(b){
  if(a==='ivgot'||a==='ivmiss'){const q=ivPr.q[ivPr.i],ok=a==='ivgot',id=ivId(q),r=stats[id]||{b:0,n:0,c:0};r.n++;if(ok){r.c++;r.b=Math.min(r.b+1,6)}else r.b=0;r.d=today()+INT[r.b];stats[id]=r;ivPr.done++;if(ok)ivPr.ok++;ivPr.i++;ivPr.show=false;if(ivPr.i>=ivPr.q.length)logSession('interview',ivPr.ok,ivPr.done);persist();return 1}
  return 0;
 }
-$('#view').addEventListener('change',e=>{const s=e.target.dataset.ivs;if(!s)return;const v=e.target.value;if(s==='cat')ivCat=v;else if(s==='fl')ivFleet=v;ivPr=null;ivLim=60;render()});
+$('#view').addEventListener('change',e=>{const s=e.target.dataset.ivs;if(!s)return;const v=e.target.value;if(s==='cat')ivCat=v;else if(s==='fl')ivFleet=v;else if(s==='who')ivWho=v;ivPr=null;ivLim=60;render()});
 $('#view').addEventListener('input',e=>{if(e.target.dataset.ivs!=='q')return;ivQ=e.target.value;ivLim=60;clearTimeout(ivTm);const pos=e.target.selectionStart;ivTm=setTimeout(()=>{render();const i=$('input[data-ivs=q]');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)});
 function ivHero(){const V=IVS(),seen=V.qs.filter(q=>ivSt(q)),good=V.qs.filter(q=>(ivSt(q)?.b||0)>=2).length,pc=V.qs.length?good/V.qs.length:0;
  $('#ring').style.setProperty('--p',(pc*100).toFixed(1));$('#rp').textContent=Math.round(pc*100)+'%';
@@ -479,7 +479,7 @@ let sc=null,scTm=0;
 const SCSTAGES=[['HR panel','Before the scenario',['hr'],2],['Hotel pickup','STD −2:30',['ftl','brief'],2],['Flight planning','STD −1:30',['fuel','wx'],2],['At the aircraft','STD −0:50',['tech','cabin'],2],['Pushback and taxi','STD −0:05',['ground'],1],['Airborne','Cruise',['flight','cabin','wx'],2],['Arrival','Top of descent',['appr','wx'],1],['After landing','On blocks',['report'],1]];
 function scBuild(kind,rid){
  const V=IVS(),fl=q=>ivFleet==='all'||ivRep(q.r)?.fl===ivFleet,used=new Set(),items=[];
- if(kind==='real'){const r=ivRep(rid);V.qs.filter(q=>q.r===rid).sort((a,b)=>a.o-b.o).forEach((q,i)=>items.push({st:'Question '+(i+1),clk:'',q}));return {kind,rid,title:'Replay: '+fdate(r.d)+(r.fl?' · '+r.fl:''),items,i:0,show:false,ok:0,t0:Date.now(),qt:Date.now()}}
+ if(kind==='real'){const r=ivRep(rid);V.qs.filter(q=>q.r===rid).sort((a,b)=>a.o-b.o).forEach((q,i)=>items.push({st:'Question '+(i+1),clk:'',q}));return {kind,rid,title:'Replay: '+(r.iv||'')+' · '+fdate(r.d)+(r.fl?' · '+r.fl:''),items,i:0,show:false,ok:0,t0:Date.now(),qt:Date.now()}}
  const isRep=q=>/report|asr|psr|file|paperwork|debrief/i.test(q.q);
  for(const [st,clk,cats,n] of SCSTAGES){
   const pool=shuf(V.qs.filter(q=>fl(q)&&!used.has(q.q)&&(cats[0]==='report'?isRep(q):cats.includes(q.c)&&!(st!=='After landing'&&isRep(q)))));
