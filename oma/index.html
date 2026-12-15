@@ -68,11 +68,11 @@ nav button[aria-current=true]{background:var(--glass2);color:var(--ink);box-shad
  <hr class="route">
  <nav id="book" aria-label="Manual"><button data-b="oma" aria-current="true">OM-A</button><button data-b="fcom">FCOM</button><button data-b="iv">Interview</button></nav>
  <nav id="tabs">
+  <button data-v="sys">Systems</button>
   <button data-v="guide">Guide</button>
   <button data-v="where">Locations</button>
   <button data-v="study" aria-current="true">Cards</button>
   <button data-v="quiz">Quiz</button>
-  <button data-v="sys">Systems</button>
   <button data-v="prog">Progress</button>
  </nav>
  <div class="chipw"><div class="lbl">Chapters</div><div class="chips" id="chips"></div></div>
@@ -457,7 +457,7 @@ function hero(){
  $('#hm').textContent=p.filter(i=>stats[i.id]?.n).length;$('#hd').textContent=due;$('#hs').textContent=st;
 }
 function render(){
- if(!D)return;if(book==='fcom'&&(view==='where'||view==='guide'))view='study';if(book==='oma'&&view==='sys')view='study';if(book==='oma')sysF=null;
+ if(!D)return;if(book==='fcom'&&(view==='where'||view==='guide'))view=D.systems?'sys':'study';if(book==='oma'&&view==='sys')view='study';if(book==='oma')sysF=null;
  document.querySelectorAll('#book button').forEach(b=>b.setAttribute('aria-current',b.dataset.b===book));
  $('#tabs button[data-v=where]').style.display=book==='fcom'?'none':'';$('#tabs button[data-v=guide]').style.display=book==='fcom'||!D.guide?'none':'';$('#tabs button[data-v=sys]').style.display=book==='fcom'&&D.systems?'':'none';
  const rv=(D.rev||'').split(' · '),nc=items.filter(i=>i.t==='card'&&inB(i)).length;
