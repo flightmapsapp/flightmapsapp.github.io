@@ -2,7 +2,7 @@
   python3 build_app.py add <offline_map.html> <fid> <title> <YYYY-MM-DD> <route> <times>
   python3 build_app.py device <FMKEY1.id.n code from the app>
 Plaintext is kept only in /home/claude/flightmaps_plain (never in the repo). Every run re-encrypts
-the flights held there for all devices in devices.json; other entries in flights.json are left as they are."""
+only what changed (content or device list) for all devices in devices.json; other entries in flights.json are left as they are."""
 import shutil,sys,os,json,re,base64,secrets,datetime,hashlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.asymmetric import rsa,padding
@@ -32,6 +32,25 @@ def seal(data,scope=None):
         pub=rsa.RSAPublicNumbers(65537,int.from_bytes(ub64(n),'big')).public_key()
         keys[i]=b64(pub.encrypt(k,padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),algorithm=hashes.SHA256(),label=None)))
     return {"iv":b64(iv),"ct":b64(ct),"keys":keys}
+# Unchanged files keep their ciphertext, so devices only download what changed. seal_state.json (private) holds, per
+# output file, a hash of what went in (content + devices) and of the file written. --fresh re-encrypts everything
+# (or only the files named after it), e.g. when GitHub push protection trips on random ciphertext.
+ST=jload(P+'/seal_state.json',{});FRESH=None
+if '--fresh' in sys.argv:
+    _i=sys.argv.index('--fresh');FRESH=sys.argv[_i+1:];del sys.argv[_i:]
+SEED='--seed' in sys.argv  # one-off: record the files on disk as current without re-encrypting
+if SEED:sys.argv.remove('--seed')
+H={}
+def put(out,parts,scope,make):
+    ids=[(i,n) for i,n in sorted(devs['devices'].items()) if allowed(i,scope)]
+    h=hashlib.sha256(json.dumps(ids).encode())
+    for x in parts:h.update(hashlib.sha256(x).digest())
+    sig=h.hexdigest();fp=R+'/'+out;cur=hashlib.sha256(open(fp,'rb').read()).hexdigest() if os.path.exists(fp) else None
+    fresh=FRESH is not None and (not FRESH or out in FRESH)
+    st=ST.get(out,{})
+    if not(cur and not fresh and (SEED or (st.get('sig')==sig and st.get('out')==cur))):
+        json.dump(make(),open(fp,'w'));cur=hashlib.sha256(open(fp,'rb').read()).hexdigest();print('encrypted',out)
+    ST[out]={'sig':sig,'out':cur};H[out]=cur[:16]
 OMC=os.environ.get('FM_OMC','/home/claude/work/omc_fir.json')  # private OM-C FIR rules (never written to the repo unencrypted)
 def omc_js(h):
     # company FIR rules for the FIRs this flight crosses, plus their outlines; goes inside the encrypted page only
@@ -220,26 +239,24 @@ elif cmd=='device':
 fl=jload(R+'/flights.json',{})
 items=[]  # rebuilt from the plaintext index, so removed flights drop out
 for fid,v in plain.items():
-    html=open(P+'/'+fid+'.html','rb').read()
-    mj={"body":seal(html,fid)};extra=[]
-    if v.get('brief') and os.path.exists(P+'/'+fid+'.brief.html'):
-        json.dump({"body":seal(open(P+'/'+fid+'.brief.html','rb').read(),fid)},open(R+'/'+v['brief'],'w'));mj['brief']=v['brief'];extra.append(v['brief'])
-    if v.get('pdf') and os.path.exists(P+'/'+fid+'.pdf'):
-        json.dump({"body":seal(open(P+'/'+fid+'.pdf','rb').read(),fid)},open(R+'/'+v['pdf'],'w'));mj['pdf']=v['pdf'];mj['pdfname']=v.get('pdfname','Briefing.pdf');extra.append(v['pdf'])
-    if v.get('ofp') and os.path.exists(P+'/'+fid+'.ofp.pdf'):
-        json.dump({"body":seal(open(P+'/'+fid+'.ofp.pdf','rb').read(),fid)},open(R+'/'+v['ofp'],'w'));mj['ofp']=v['ofp'];mj['ofpname']=v.get('ofpname','OFP.pdf');extra.append(v['ofp'])
-    json.dump(mj,open(R+'/'+v['file'],'w'))
-    items.append({"file":v['file'],"extra":extra,"meta":seal(json.dumps(v['meta'],ensure_ascii=False).encode(),fid)})
+    html=open(P+'/'+fid+'.html','rb').read();mx={};extra=[]
+    for k,ext,nk,dn in (('brief','.brief.html',None,''),('pdf','.pdf','pdfname','Briefing.pdf'),('ofp','.ofp.pdf','ofpname','OFP.pdf')):
+        if v.get(k) and os.path.exists(P+'/'+fid+ext):
+            b=open(P+'/'+fid+ext,'rb').read();put(v[k],[b],fid,lambda b=b:{"body":seal(b,fid)});mx[k]=v[k];extra.append(v[k])
+            if nk:mx[nk]=v.get(nk,dn)
+    put(v['file'],[html,json.dumps(mx,sort_keys=True).encode()],fid,lambda:{"body":seal(html,fid),**mx})
+    items.append({"file":v['file'],"extra":extra,"h":{f:H[f] for f in [v['file']]+extra},"meta":seal(json.dumps(v['meta'],ensure_ascii=False).encode(),fid)})
 refl=[]  # offline references: same file shape as a flight's main JSON, so ofp.html opens them (ref:1 marks them)
 for name,v in jload(P+'/refs.json',{}).items():
     if not os.path.exists(P+'/ref_'+name+'.pdf'):continue
     o=v['file'].replace('.json','o.json')
-    json.dump({"body":seal(open(P+'/ref_'+name+'.pdf','rb').read(),'ref:'+name)},open(R+'/'+o,'w'))
-    json.dump({"ref":1,"ofp":o,"ofpname":"Reference.pdf"},open(R+'/'+v['file'],'w'))
-    refl.append({"file":v['file'],"extra":[o],"meta":seal(json.dumps({"title":v['title'],"name":name,"tabs":v.get('tabs','')},ensure_ascii=False).encode(),'ref:'+name)})
+    b=open(P+'/ref_'+name+'.pdf','rb').read();put(o,[b],'ref:'+name,lambda:{"body":seal(b,'ref:'+name)})
+    put(v['file'],[b'ref',o.encode()],'ref:'+name,lambda:{"ref":1,"ofp":o,"ofpname":"Reference.pdf"})
+    refl.append({"file":v['file'],"extra":[o],"h":{f:H[f] for f in (v['file'],o)},"meta":seal(json.dumps({"title":v['title'],"name":name,"tabs":v.get('tabs','')},ensure_ascii=False).encode(),'ref:'+name)})
 out={"updated":datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%MZ'),"items":items,"refs":refl}
 cfgp=P+'/config.json'
 if os.path.exists(cfgp):out['cfg']=seal(open(cfgp,'rb').read())
 elif fl.get('cfg'):out['cfg']=fl['cfg']
 json.dump(out,open(R+'/flights.json','w'),indent=1)
+json.dump({k:v for k,v in ST.items() if k in H},open(P+'/seal_state.json','w'),indent=1)
 print('flights:',len(items),'refs:',len(refl),'devices:',str(len(devs['devices']))+(' (opt-in: '+', '.join(DM[i].get('name',i) for i in devs['devices'] if DM.get(i,{}).get('optin'))+')' if any(DM.get(i,{}).get('optin') for i in devs['devices']) else ''))

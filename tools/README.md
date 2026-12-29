@@ -136,3 +136,8 @@ The page itself can't be zoomed: viewport maximum-scale=1 (from `build_app.py`) 
 
 ## Never build from stale copies (15 Dec 2026)
 `build_app.py` and `build_oma.py` first pull this repo and run the private repo's `guard.sh`. The guard pulls the private repo and brings the plaintext working copies up to the newest saved version. If a file was changed both here and in another chat, it stops the build. `save.sh` runs the same guard before it copies anything back. Set `FM_NO_GUARD=1` only for tests.
+
+## Offline saving (29 Dec 2026)
+- `flights.json` carries a fingerprint (`h`: first 16 hex of SHA-256) for every encrypted file. The home screen downloads only files whose fingerprint differs from the saved copy, next flight first, three at a time, and checks each download. "✓ Saved offline" shows only when all of a flight's files are the newest version.
+- `build_app.py` keeps the ciphertext of files whose content and device list are unchanged (`seal_state.json` in the plaintext folder). Adding or removing a device re-encrypts everything, so every device downloads everything once: add several codes together where possible.
+- If push protection blocks an `f/*.json` file: `build_app.py rebuild --fresh f/<file>.json` (a plain `rebuild` no longer changes it), amend, push. `--fresh` alone re-encrypts everything. `--seed` was the one-off that recorded the existing files; don't use it otherwise.

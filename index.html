@@ -150,13 +150,13 @@ details.help ul{margin:0;padding:0 16px 12px 34px}details.help li{margin:6px 0;c
 <p id="hid" hidden></p>
 <div id="refw" hidden><details id="refd" style="margin:0"><summary class="sec" style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px"><h2 style="margin:0">Reference <span id="refn" style="font-weight:500;color:var(--mute);font-size:.8em"></span></h2><span id="refa" style="margin-left:auto;color:var(--mute);font-size:14px">Show ▾</span></summary><div id="refs"></div></details></div>
 <details class="help"><summary>Using Flight Maps <span style="font-weight:400;color:var(--mute);font-size:12px">· build 1513</span></summary><ul>
-<li>Open this app once on Wi-Fi or data before each flight. New flights and fixes download and are saved for offline use (look for <span class="ok">✓ saved offline</span>).</li>
+<li>Open this app once on Wi-Fi or data before each flight. New flights and fixes download and are saved for offline use (wait for <span class="ok">✓ Saved offline</span> on the flight: it shows only when the newest map, briefing and OFP are all saved).</li>
 <li>In flight, GPS works in airplane mode on a cellular iPad. Allow location when asked. If it never gets a fix, check Settings › Privacy &amp; Security › Location Services › Safari Websites › While Using, or use <b>CLK</b> on the map.</li>
 <li>To remove a flight from this device, tap <b>Edit</b> next to Earlier, then <b>Delete</b>. “Show deleted” brings it back.</li>
 <li>Distances are estimates (±5 NM) for planning awareness, not for operational use.</li></ul></details>
 </div>
 <script src="crypto.js"></script><script>
-const C='flightmaps-v5',$=s=>document.querySelector(s);let K=null;
+const C='flightmaps-v7',$=s=>document.querySelector(s);let K=null;
 const PLANE='<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 const IMAP='<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',IDOC='<svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>';
 const IOFP='<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
@@ -166,11 +166,34 @@ function hidS(a){try{localStorage.setItem('fm_hidden',JSON.stringify(a))}catch(e
 let LAST=null;
 async function delF(file,title){if(!confirm('Delete '+title+' from this device?\n\nIts map, briefing and PDF are removed from this device. Other devices are not affected. You can bring it back with "Show deleted" at the bottom of the list.'))return;
  const a=hidL();if(!a.includes(file))a.push(file);hidS(a);
- try{const c=await caches.open(C);const it=(LAST&&LAST.items||[]).find(i=>i.file===file);for(const fl of [file].concat(it&&it.extra||[],[file.replace('.json','b.json'),file.replace('.json','p.json')]))await c.delete(fl,{ignoreSearch:true})}catch(e){}
+ try{const c=await caches.open(C);const it=(LAST&&LAST.items||[]).find(i=>i.file===file);for(const fl of [file].concat(it&&it.extra||[],[file.replace('.json','b.json'),file.replace('.json','p.json')])){await c.delete(fl,{ignoreSearch:true});mark(fl)}}catch(e){}
  if(LAST)render(LAST.items,LAST.online,LAST.updated)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
-async function cacheAll(items){if(!('caches' in window))return;const c=await caches.open(C);for(const it of items){if(hidL().includes(it.file))continue;if(K&&it.meta&&it.meta.keys&&!it.meta.keys[K.id])continue;for(const fl of [it.file].concat(it.extra||[])){try{const r=await fetch(fl+'?t='+Date.now(),{cache:'no-store'});if(r.ok)await c.put(fl,r)}catch(e){}}}}
-async function saved(it){if(!('caches' in window))return false;const c=await caches.open(C);return !!(await c.match(it.file))}
+// Offline saving: only files whose fingerprint (it.h, from flights.json) differs from the saved copy are downloaded,
+// the next flight first. A flight counts as saved only when every one of its files is the current version.
+let MK={};try{MK=JSON.parse(localStorage.getItem('fm_marks')||'{}')}catch(e){}
+let GEN=0,BUSY=false,ORD=[];
+const filesOf=it=>[it.file].concat(it.extra||[]);
+function mark(fl,h){if(h)MK[fl]=h;else delete MK[fl];try{localStorage.setItem('fm_marks',JSON.stringify(MK))}catch(e){}}
+async function fp(buf){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function saved(it){if(!('caches' in window))return{n:0,t:1};const c=await caches.open(C),fs=filesOf(it);let n=0,any=false;
+ for(const fl of fs){const m=await c.match(fl);if(m)any=true;if(m&&(!it.h||MK[fl]===it.h[fl]))n++}return{n,t:fs.length,any,ok:n===fs.length}}
+function svT(s){if(s.ok)return'✓ Saved offline';if(BUSY)return'Saving for offline… '+s.n+' of '+s.t;return s.any?'⚠ Newest version not fully saved ('+s.n+' of '+s.t+') — open on Wi-Fi':'Not saved yet — open on Wi-Fi'}
+async function svUpd(it){const s=await saved(it);document.querySelectorAll('[data-sv="'+it.file+'"]').forEach(e=>{const b=e.dataset.k;e.classList.toggle('no',!s.ok);if(b==='ref')e.classList.toggle('ok',s.ok);e.textContent=b==='row'?(s.ok?'':' · '+(BUSY?'saving '+s.n+' of '+s.t:'not saved')):svT(s)})}
+async function have(c,fl,h){let m=await c.match(fl);if(!m)return false;if(MK[fl]===h)return true;if(await fp(await m.arrayBuffer())===h){mark(fl,h);return true}return false}
+async function cacheAll(items,online=true){if(!('caches' in window))return;const g=++GEN;BUSY=online;const c=await caches.open(C),H=hidL();
+ const rank=it=>{const i=ORD.indexOf(it.file);return i<0?999:i};
+ const L=items.filter(it=>!H.includes(it.file)&&!(K&&it.meta&&it.meta.keys&&!it.meta.keys[K.id])).sort((a,b)=>rank(a)-rank(b));
+ const Q=[];for(const it of L)for(const fl of filesOf(it))Q.push([it,fl]);let bad=0;
+ L.forEach(svUpd);
+ const work=async()=>{while(Q.length&&g===GEN){const [it,fl]=Q.shift(),h=it.h&&it.h[fl];try{
+   if(h&&await have(c,fl,h)){await svUpd(it);continue}
+   if(!online)continue;let ok=false;
+   for(let k=0;k<2&&!ok;k++){const r=await fetch(fl+'?_dl='+(h||'')+(k?'-'+Date.now():''),{cache:'no-store'});if(!r.ok)continue;const b=await r.arrayBuffer();if(h&&await fp(b)!==h)continue;
+    await c.put(fl,new Response(b,{headers:{'Content-Type':'application/json'}}));mark(fl,h);ok=true}
+   if(!ok)bad++;await svUpd(it)}catch(e){bad++}}};
+ await Promise.all([work(),work(),work()]);if(g!==GEN)return;BUSY=false;for(const it of L)await svUpd(it);
+ if(online&&!bad){try{await caches.delete('flightmaps-v5')}catch(e){}}}
 function setup(n){const b=$('#setup');b.hidden=false;b.innerHTML=`<b>Set up this device</b><p style="margin:6px 0">Flights are encrypted so only your devices can read them. ${n?'This device can’t open '+n+' flight'+(n>1?'s':'')+' yet. ':''}Copy this device code and send it to the person who manages this app. It’s a public key: safe to share, and it can only lock flights for this device, never unlock them.</p><textarea id="code" readonly style="width:100%;height:70px;font:12px ui-monospace,Menlo,monospace">${FM.code(K)}</textarea><button id="cp">Copy device code</button> <small style="color:var(--mute)">This device: <b>${K.id}</b>. Already sent a code? If a different number was unlocked, this app made a new key — send this one.</small><p style="margin:6px 0;font-size:13px;color:var(--mute)">Do this in the Home Screen app, not in a Safari tab: they keep separate keys.</p>`;
  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(FM.code(K));$('#cp').textContent='Copied ✓'}catch(e){$('#code').select()}}}
 // pull the display fields out of the flight's meta text
@@ -242,14 +265,15 @@ function hero(m,it,p,s,u,last){const now=Date.now();const [c,t]=status(p,now);co
  ${p.from&&p.to?`<div class="rt"><div class="ap"><b>${esc(p.from)}</b><span>${esc(p.fc)}</span></div><div class="trk"><div class="done" style="width:${f*100}%"></div><span style="position:absolute;left:${f*100}%;top:0">${PLANE}</span></div><div class="ap r"><b>${esc(p.to)}</b><span>${esc(p.tc)}</span></div></div>`:`<div class="rt"><div class="ap"><b style="font-size:24px">${esc(m.title)}</b><span>${esc(m.route)}</span></div></div>`}
  <div class="tm">${p.dep?`<div><small>Takeoff</small><b>${z(p.dep)}Z</b></div>`:''}${p.arr?`<div><small>Landing</small><b>${z(p.arr)}Z${new Date(p.arr).getUTCDate()!==new Date(p.dep).getUTCDate()?'<sup>+1</sup>':''}</b></div><div><small>Duration</small><b>${hm(p.arr-p.dep).replace(' m','')}</b></div>`:''}${!p.dep?`<div><small>Times</small><b style="font-size:14px">${esc(m.times)}</b></div>`:''}<div><small>Date</small><b>${p.dd?String(p.dd).padStart(2,'0')+' '+MON[p.mo-1]:esc(m.date)}</b></div></div>
  <div class="hb"><a class="btn p" href="${u}">${IMAP}Map</a>${m.brief?`<a class="btn s" href="ofp.html?f=${encodeURIComponent(it.file)}&d=brief">${IDOC}Briefing</a>`:''}${m.ofp?`<a class="btn s" href="ofp.html?f=${encodeURIComponent(it.file)}">${IOFP}OFP</a>`:''}<button class="del" data-f="${esc(it.file)}" data-t="${esc(m.title)}">Delete</button></div>
- <div class="sv ${s?'':'no'}">${s?'✓ Saved offline':'Not saved yet — open on Wi-Fi'}</div></div>`}
+ <div class="sv ${s.ok?'':'no'}" data-k="hero" data-sv="${esc(it.file)}">${svT(s)}</div></div>`}
 function row(m,it,p,s,u){return `<div class="row"><div class="dt"><b>${p.dd?String(p.dd).padStart(2,'0'):'–'}</b><span>${p.mo?MON[p.mo-1]:''}</span></div>
- <a class="mid" href="${u}"><div class="l1"><b>${esc(p.fn)}</b>${p.from&&p.to?`<em>${esc(p.from)}<i>→</i>${esc(p.to)}</em>`:''}</div><div class="l2">${p.fc?esc(p.fc+' → '+p.tc):esc(m.route)}${p.dep?' · '+z(p.dep)+'–'+(p.arr?z(p.arr):'')+'Z':''}${s?'':' · <span class="no">not saved</span>'}</div></a>
+ <a class="mid" href="${u}"><div class="l1"><b>${esc(p.fn)}</b>${p.from&&p.to?`<em>${esc(p.from)}<i>→</i>${esc(p.to)}</em>`:''}</div><div class="l2">${p.fc?esc(p.fc+' → '+p.tc):esc(m.route)}${p.dep?' · '+z(p.dep)+'–'+(p.arr?z(p.arr):'')+'Z':''}<span class="no" data-k="row" data-sv="${esc(it.file)}">${s.ok?'':' · not saved'}</span></div></a>
  <div class="ra"><a href="${u}">Map</a>${m.brief?`<a href="ofp.html?f=${encodeURIComponent(it.file)}&d=brief">Brief</a>`:''}${m.ofp?`<a href="ofp.html?f=${encodeURIComponent(it.file)}">OFP</a>`:''}<button class="del" data-f="${esc(it.file)}" data-t="${esc(m.title)}">Delete</button></div></div>`}
 var FMREG=false;async function render(list,online,upd){LAST={items:list,online,updated:upd};const H=hidL();let nh=0;const now=Date.now(),today=new Date().toISOString().slice(0,10);const up=[],old=[];let locked=0;const rows=[];
  for(const it of list){if(H.includes(it.file)){nh++;continue}let m=null;try{const t=await FM.open(K,it.meta);if(t)m=JSON.parse(t)}catch(e){}if(!m){if(!(FMREG&&K&&!(it.meta&&it.meta.keys||{})[K.id]))locked++;continue}rows.push([m,it,parse(m)])}
  ROUTES=rows.filter(r=>Array.isArray(r[0].pts)&&r[0].pts.length>1).map(r=>r[0].pts);
  const key=r=>r[2].dep||Date.parse(r[0].date)||0;rows.sort((a,b)=>key(a)-key(b));
+ {const on=r=>r[2].dep?now<(r[2].arr||r[2].dep+36e5)+30*6e4:r[0].date>=today;ORD=rows.filter(on).concat(rows.filter(r=>!on(r)).reverse()).map(r=>r[1].file)}
  for(const [m,it,p] of rows){const s=await saved(it);const u='flight.html?f='+encodeURIComponent(it.file);
   const cur=p.dep?now<(p.arr||p.dep+36e5)+30*6e4:m.date>=today;if(cur)up.push(hero(m,it,p,s,u));else old.unshift([m,it,p,s,u])}
  let lastH='';if(!up.length&&old.length){lastH=hero(...old.shift(),true)}
@@ -258,17 +282,17 @@ var FMREG=false;async function render(list,online,upd){LAST={items:list,online,u
  $('#up1').innerHTML=(lastH?'':'')+(up.join('')||'<div class="empty"><b>No upcoming flights</b></div>')+(lastH?'<p class="nx">No upcoming flights yet.</p>':'');maps();
  $('#old').innerHTML=old.join('')||'<div class="empty">None.</div>';$('#edb').hidden=!rows.length;
  document.querySelectorAll('button.del').forEach(b=>b.onclick=()=>delF(b.dataset.f,b.dataset.t));
- const hp=$('#hid');if(nh){hp.hidden=false;hp.innerHTML=nh+' deleted flight'+(nh>1?'s':'')+' hidden on this device · <a href="#" id="sh">Show deleted</a>';$('#sh').onclick=async e=>{e.preventDefault();hidS([]);await render(list,online,upd);if(online)cacheAll(list)}}else hp.hidden=true;
+ const hp=$('#hid');if(nh){hp.hidden=false;hp.innerHTML=nh+' deleted flight'+(nh>1?'s':'')+' hidden on this device · <a href="#" id="sh">Show deleted</a>';$('#sh').onclick=async e=>{e.preventDefault();hidS([]);load()}}else hp.hidden=true;
  if(locked||(!rows.length&&!nh&&!FMREG))setup(locked);else if(!rows.length&&!nh&&FMREG){const b=$('#setup');b.hidden=false;b.innerHTML='<b>No flights shared with this device yet</b><p style="margin:6px 0">This device ('+esc(K.id)+') is set up. Flights appear here when they are shared with it.</p>'}else $('#setup').hidden=true;
  const pl=$('#pill');pl.className='pill'+(online?'':' off');$('#st').textContent=(online?'Up to date':'Offline — saved flights')+(upd?' · '+upd.slice(11).replace('Z','')+'Z':'');$('#up').classList.remove('spin')}
 async function refsR(refs){const out=[];for(const it of refs||[]){let m=null;try{const t=await FM.open(K,it.meta);if(t)m=JSON.parse(t)}catch(e){}if(!m)continue;const s=await saved(it);
- out.push(`<div class="row"><div class="mid"><div class="l1"><em style="font-size:15px">${esc(m.title)}</em></div><div class="l2" style="font-size:12.5px;color:var(--mute)">${s?'<span class="ok">✓ saved offline</span>':'Not saved yet'}</div></div><div class="ra"><a href="ofp.html?f=${encodeURIComponent(it.file)}&t=${encodeURIComponent(m.title)}${m.tabs?'&s='+encodeURIComponent(m.tabs):''}">Open</a></div></div>`)}
+ out.push(`<div class="row"><div class="mid"><div class="l1"><em style="font-size:15px">${esc(m.title)}</em></div><div class="l2" style="font-size:12.5px;color:var(--mute)"><span class="${s.ok?'ok':'no'}" data-k="ref" data-sv="${esc(it.file)}">${svT(s)}</span></div></div><div class="ra"><a href="ofp.html?f=${encodeURIComponent(it.file)}&t=${encodeURIComponent(m.title)}${m.tabs?'&s='+encodeURIComponent(m.tabs):''}">Open</a></div></div>`)}
  $('#refs').innerHTML=out.join('');$('#refw').hidden=!out.length;$('#refn').textContent=out.length?'· '+out.length+' documents':'';const d=$('#refd');if(!d.dataset.w){d.dataset.w=1;try{d.open=localStorage.getItem('fm_refopen')==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('fm_refopen',d.open?'1':'0')}catch(e){}$('#refa').textContent=d.open?'Hide ▴':'Show ▾'})}$('#refa').textContent=d.open?'Hide ▴':'Show ▾'}
 async function load(){$('#st').textContent='Checking for updates…';$('#pill').className='pill busy';$('#up').classList.add('spin');let data=null,online=false;
  try{const r=await fetch('flights.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const cp=r.clone();data=await r.json();online=true;try{(await caches.open(C)).put('flights.json',cp)}catch(e){}}}catch(e){}
  if(!data){try{const c=await caches.open(C);const m=await c.match('flights.json');if(m)data=await m.json()}catch(e){}}
  if(!data){$('#st').textContent='No flights saved yet. Open once with a connection.';$('#pill').className='pill off';$('#up').classList.remove('spin');return}
- FMREG=!!(data.cfg&&data.cfg.keys&&K&&data.cfg.keys[K.id]);try{await render(data.items,online,data.updated);await refsR(data.refs)}catch(e){$('#st').textContent='Error: '+(e.message||e)}if(online){await cacheAll(data.items.concat(data.refs||[]));await render(data.items,true,data.updated);await refsR(data.refs)}}
+ FMREG=!!(data.cfg&&data.cfg.keys&&K&&data.cfg.keys[K.id]);try{await render(data.items,online,data.updated);await refsR(data.refs)}catch(e){$('#st').textContent='Error: '+(e.message||e)}await cacheAll(data.items.concat(data.refs||[]),online)}
 $('#up').addEventListener('click',async()=>{if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)r.update().catch(()=>{})}load()});
 $('#edb').onclick=()=>{const on=$('#wrap').classList.toggle('editing');$('#edb').textContent=on?'Done':'Edit'};
 $('#thb').onclick=()=>{const cur=document.documentElement.dataset.theme||'';const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const v=dark?'light':'dark';document.documentElement.dataset.theme=v;try{localStorage.setItem('fm_theme',v)}catch(e){};dkSet()};
