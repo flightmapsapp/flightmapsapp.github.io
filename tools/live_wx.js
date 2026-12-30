@@ -953,3 +953,8 @@ if(isPh())toPhone();else lb.style.display='none';apply();update();
 
 // ================= Zoom safety: the page itself can't be pinch- or double-tap-zoomed (CSS only); the map keeps its own pinch =================
 (function(){const st=document.createElement('style');st.textContent='html,body{touch-action:pan-x pan-y}';document.head.appendChild(st)})();
+
+// Solid strip under the status bar: iPadOS draws a frosted blur over content scrolled beneath it (30 Dec 2026)
+(function(){if(document.getElementById('topshield'))return;
+ var st=document.createElement('style');st.textContent='#topshield{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 22px);background:var(--bg);z-index:999;pointer-events:none}body{padding-top:22px}';
+ document.head.appendChild(st);var s=document.createElement('div');s.id='topshield';document.body.appendChild(s)})();
